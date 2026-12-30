@@ -278,8 +278,8 @@ function showResult() {
     const li = paint(el('li', `rank${ranks[i]}`), i), chara = characterEl(animal(i)), stump = el('div', 'stump');
     li.style.order = [1, 0, 2, 3][k];
     if (ranks[i] === 1) chara.append(el('span', 'crown'));
-    stump.append(el('b', 'medal', ranks[i]), nutsEl(nuts[i], '個'), el('small', '', `${walked[i]}マス`));
-    li.append(chara, el('span', 'num', `${i + 1}P`), stump);
+    stump.append(el('span', 'num', `${i + 1}P`), nutsEl(nuts[i], '個'), el('small', '', `${walked[i]}マス`));
+    li.append(el('b', 'place', `${ranks[i]}位`), chara, stump);
     return li;
   }));
   const melon = game.players.length > 2 ? MELON.more : MELON.two;
@@ -368,7 +368,7 @@ $('restart').onclick = toTitle;
 $('quit').onclick = () => { if (confirm('ゲームをやめて最初に戻りますか？')) toTitle(); };
 
 /* ---------- すごろくモード（開発中）：シェア ---------- */
-const SHARE = { title: 'チンチロの森', text: 'サイコロ3個とお椀で遊ぶ「チンチロの森」。すごろくモードも開発中！', url: 'https://goisnoun.github.io/chinchiro-mori/' };
+const SHARE = { title: 'チンチロの森', text: 'サイコロ3個とお椀で遊ぶ「チンチロの森」。すごろくモードも開発中！アイデアのシェア歓迎！', url: 'https://goisnoun.github.io/chinchiro-mori/' };
 const enc = encodeURIComponent;
 $('soon-cast').append(...[DANSHAKU, ...ANIMALS].map(characterEl));
 $('share-x').href = `https://twitter.com/intent/tweet?text=${enc(SHARE.text)}&url=${enc(SHARE.url)}`;
