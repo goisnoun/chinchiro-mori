@@ -22,6 +22,7 @@ tests/run.sh                                         # ルールのテスト（M
 | `js/reader.js` | カメラと読み取り（目の確定・ションベン検知） |
 | `js/app.js` | 画面と進行、男爵のセリフ |
 | `js/vendor/vision.js` | `~/dice-battle-v2/vision.js`（1ca5ec5）の無改造コピー。直すときは元を直してコピーし直す |
+| `assets/howto.webp` | 「ふる」の横の「？」で開く、遊び方と役の一覧（1080×1920） |
 | `assets/dice/` | サイコロの画像（`back.svg` は伏せた面） |
 
 ## 画像の差し替え

@@ -198,7 +198,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #actions .btn.main { display: flex; align-items: center; gap: 10px; min-width: 120px; justify-content: center; font-size: 19px; }
 #actions .btn.next { width: min(80%, 340px); min-height: 50px; font-size: 22px; animation: next .75s ease-in-out infinite alternate; }
 @keyframes next { from { transform: scale(.96); } to { transform: scale(1.06); box-shadow: 0 0 0 4px #fff3b8, 0 0 18px 8px #ffb81c; } }
-.btn img { width: 26px; }
+.btn .emoji { font-size: 24px; line-height: 1; }
+#actions .btn.help { flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
+/* 遊び方と役の一覧（画像1枚）。縦画面は全体が入る大きさ、横画面は幅を優先して縦にスクロール */
+#help { width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; overflow: auto; background: #e9e1d3; cursor: pointer; }
+#help[open] { display: grid; align-content: safe center; }
+#help::backdrop { background: #e9e1d3; }
+#help img { display: block; width: min(100%, 620px); height: auto; margin: 0 auto; }
+@media (orientation: portrait) { #help img { width: min(100%, 100vh * 9 / 16); width: min(100%, 100dvh * 9 / 16); } }
+#help button { position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #3a2618dd; color: #fff6e0; font-size: 26px; line-height: 1; }
 .btn small { font-size: 12px; margin-left: 8px; }
 .btn:active { transform: translateY(2px); }
 .btn:focus-visible, .key:focus-visible { outline: 3px solid var(--ink); }

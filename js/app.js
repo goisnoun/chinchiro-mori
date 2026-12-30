@@ -139,11 +139,12 @@ function renderOrder() {
 }
 
 const say = text => $('say').replaceChildren(faceEl(DANSHAKU), el('span', '', text));
-function actions(...list) { // [文字, 処理, 主ボタンか, サイコロの絵を付けるか]
-  $('actions').replaceChildren(...list.map(([text, fn, main, die]) => {
+function actions(...list) { // [文字, 処理, 主ボタンか, 前に付ける絵文字]
+  $('actions').replaceChildren(...list.map(([text, fn, main, emoji]) => {
     const b = el('button', 'btn' + (main ? ' main' : ''), text);
     if (text.startsWith('つぎの')) b.classList.add('next');
-    if (die) b.prepend(dieImg(3));
+    if (text === '？') { b.classList.add('help'); b.ariaLabel = '遊び方と役の一覧'; }
+    if (emoji) { const e = el('span', 'emoji', emoji); e.ariaHidden = 'true'; b.prepend(e); }
     b.onclick = fn;
     return b;
   }));
@@ -166,6 +167,7 @@ function cutin(c, kind, title, sub, i = -1) {
   });
 }
 $('cutin').onclick = () => endCutin();
+$('help').onclick = () => $('help').close(); // 遊び方：どこをタップしても閉じる
 
 /* ---------- 進行 ---------- */
 function stopReading() {
@@ -189,7 +191,7 @@ function ready(again = '') { // again：振り直しのときの理由
   const i = game.current;
   if (i === game.parent) say(again ? `${again}！あと${game.rollsLeft}回。${hint()}` : `親の${animal(i).name}、${hint()}`);
   else say(again ? `${again}！${animal(i).name}、あと${game.rollsLeft}回振れるぞ。` : `${animal(i).name}の番。サイコロを振りたまえ。`);
-  actions(['ふる', read, true, true]);
+  actions(['ふる', read, true, '🎲'], ['？', () => $('help').showModal()]);
 }
 
 function read() {
