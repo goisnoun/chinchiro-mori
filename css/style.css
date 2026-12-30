@@ -323,7 +323,11 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
 .rank3 { --h: calc(var(--w) * 1.181); } .rank3 .stump { background-image: url("../assets/board/stump3.webp"); }
 .rank4 { --h: calc(var(--w) * 1.09); } .rank4 .stump { background-image: url("../assets/board/stump4.webp"); }
 .stump .nuts { margin-top: 1px; padding: 0 .45em; border-radius: 99px; background: #fffaf0; color: var(--ink); font-size: calc(var(--w) * .165); line-height: 1.4; text-shadow: none; } .stump .nuts img { height: 1.15em; } .stump small { font-size: max(10px, calc(var(--w) * .125)); line-height: 1.1; }
-#result-title { margin-top: auto; } #result .melon { margin-top: auto; } /* メロン課長はいつも一番下、ほかはその上のまんなか */
+#result-title { margin-top: auto; } #result .melons { margin-top: auto; } /* メロン課長はいつも一番下、ほかはその上のまんなか */
+/* ホームに追加：タイトル右上のボタンと、結果のメロン課長のもう1つの吹き出し（色は install.css が使う） */
+:root { --in-bg: #fff8e8; --in-ink: #3a2618; --in-main: #e2650f; --in-border: 2px solid #c99a63; }
+.melons { display: grid; justify-items: start; gap: 8px; }
+.say-only { margin: 0 0 0 62px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 #result .melon span { white-space: normal; text-wrap: balance; } #result .melon i { display: inline-block; font-style: normal; }
 #manual .dice-row { width: 180px; }
 #manual-keys { display: flex; gap: 8px; max-width: 100%; }
@@ -366,3 +370,4 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
   .modes { grid-area: 1 / 2; align-self: end; gap: 8px; } #cast { --u: min(.27px, .035vw); grid-area: 2 / 2 / 4 / 3; align-self: end; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-height: 640px) { #result:has(.say-only:not([hidden])) { gap: 5px; } .melons { gap: 4px; } }
