@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fbf3df">
+<meta name="theme-color" content="#d8cbb8">
 <title>チンチロの森 シンプル版</title>
 <link rel="icon" href="assets/dice/1.svg">
 <link rel="stylesheet" href="css/style.css">
@@ -13,16 +13,16 @@
   <section id="col-left" class="col" aria-label="左のプレイヤー"></section>
 
   <section id="stage">
-    <div class="mat"></div>
-    <div id="charas"></div>
-    <div class="bowl">
-      <div class="bowl-body"></div>
+    <div class="table">
+      <div class="bowl-front"></div>
+      <div id="charas"></div>
       <div class="opening">
         <video id="video" playsinline muted></video>
         <canvas id="overlay"></canvas>
         <div id="bowl-dice"></div>
       </div>
     </div>
+    <p id="turn"></p>
     <p id="say" role="status" aria-live="polite"></p>
     <div id="lap"></div>
     <button id="quit" aria-label="ゲームをやめる">×</button>
@@ -37,7 +37,7 @@
   <div id="cast"></div>
   <p>なんにんで遊ぶ？</p>
   <div id="counts"></div>
-  <p class="note">サイコロ3個とお椀を用意してね。目はカメラで読み取ります。</p>
+  <p class="note"><span>サイコロ3個とお椀を用意してね。</span><span>目はカメラで読み取ります。</span></p>
 </div>
 
 <div id="result" class="screen" hidden>
