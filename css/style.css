@@ -199,7 +199,7 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
 
 #title { --hz: calc(100vh - 136px); --hz: calc(100dvh - 136px); --fh: 190px; justify-content: space-between; gap: 6px; }
 #title h1 { flex: none; line-height: 0; }
-#title h1 img { --below: 426px; /* ロゴより下（ボタン・リンク・キャラ）の高さ */ width: max(126px, min(92vw, 56vh, 470px, (100vh - var(--below)) * 1.03)); height: auto; filter: drop-shadow(0 0 5px #fff8e8) drop-shadow(0 0 5px #fff8e8); }
+#title h1 img { --below: 426px; /* ロゴより下（ボタン・リンク・キャラ）の高さ */ width: max(126px, min(92vw, 56vh, 470px, (100vh - var(--below)) * 1.03) * .85); height: auto; filter: drop-shadow(0 0 5px #fff8e8) drop-shadow(0 0 5px #fff8e8); }
 .modes { display: grid; gap: 12px; }
 .modes .btn { min-width: 250px; min-height: 60px; font-size: 19px; line-height: 1.3; }
 .modes .desc { display: block; margin-top: 1px; font-size: 12px; }
@@ -273,7 +273,7 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
   .forest { --hz: 50vh; --fh: 180px; }
   .card { gap: 10px; padding: 18px 24px; }
   #title { --hz: calc(100vh - 50px); --hz: calc(100dvh - 50px); --fh: 150px; display: grid; grid-template: 1fr auto auto / auto auto; place-content: center; place-items: center; gap: 6px 22px; }
-  #title h1 { grid-area: 1 / 1 / 3 / 2; } #title h1 img { width: min(46vw, 100vh - 100px); }
+  #title h1 { grid-area: 1 / 1 / 3 / 2; } #title h1 img { width: calc(min(46vw, 100vh - 100px) * .85); }
   #title footer { grid-area: 3 / 1; margin-top: 8px; } .melon span { font-size: min(15px, 2vw); }
   .modes { grid-area: 1 / 2; align-self: end; gap: 8px; } #cast { --u: min(.27px, .035vw); grid-area: 2 / 2 / 4 / 3; align-self: end; }
 }
