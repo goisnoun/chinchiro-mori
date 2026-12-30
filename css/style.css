@@ -371,3 +371,8 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (max-height: 640px) { #result:has(.say-only:not([hidden])) { gap: 5px; } .melons { gap: 4px; } }
+/* タイトルの一番下：左にメロン課長、右に「ホームに追加」（ボタンが無いときはまんなかに1行） */
+#title footer { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 400px; } #title footer:has(.install-home:not([hidden])) { justify-content: space-between; }
+#title footer .melon i { display: inline-block; font-style: normal; }
+#title footer:has(.install-home:not([hidden])) .melon span { padding: 4px 13px; font-size: 14px; line-height: 1.35; } #title footer:has(.install-home:not([hidden])) .melon i { display: block; }
+#title footer { gap: 10px; } @media (max-width: 350px) { #title footer:has(.install-home:not([hidden])) .melon { gap: 10px; } #title footer:has(.install-home:not([hidden])) .melon span { padding: 4px 8px; font-size: 12.5px; } }
