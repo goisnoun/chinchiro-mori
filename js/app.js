@@ -1,7 +1,7 @@
 // 画面と進行。ルールは rules.js、カメラは reader.js、キャラと素材は characters.js
 import { Game, strongest } from './rules.js';
 import { Reader } from './reader.js';
-import { lapOf, places, stepsOf } from './board.js';
+import { TILES, lapOf, places, startsFor, stepsOf, tileOf } from './board.js';
 import { ANIMALS, DANSHAKU, BOARD, PLAYER_COLORS, characterEl, faceEl } from './characters.js';
 
 const $ = id => document.getElementById(id);
@@ -12,7 +12,7 @@ const MANUAL_AFTER = 10000; // 読み取れないままこれだけたったら�
 
 const reader = new Reader($('video'), $('overlay'));
 let game = null, manualTimer = 0;
-let walked = [], walkId = 0; // walked：コマごとの進んだマスの合計。walkId：途中でやめた移動を止めるための番号
+let starts = [], walked = [], walkId = 0; // starts：コマごとのスタートのマス。walked：進んだマスの合計。walkId：途中でやめた移動を止めるための番号
 
 function dieImg(v) { // v が無ければ伏せたサイコロ
   const img = new Image();
@@ -34,6 +34,12 @@ function buildTable() {
   const judge = characterEl(DANSHAKU); judge.classList.add('danshaku');
   $('charas').replaceChildren(judge); $('panels').replaceChildren();
   walked = game.players.map(() => 0);
+  starts = startsFor(game.players.length);
+  $('starts').replaceChildren(...starts.map((t, i) => { // スタートの印は、マスの外側に置く
+    const e = paint(el('span', '', `${i + 1}P`), i), [x, y] = TILES[t];
+    e.style.left = `${(x + Math.sign(x - 612) * 78) / 12.25}%`; e.style.top = `${(y + Math.sign(y - 430) * 62) / 9.45}%`;
+    return e;
+  }));
   $('game').dataset.players = game.players.length;
   game.players.forEach((_, i) => {
     const e = characterEl(animal(i)), p = el('div', 'panel');
@@ -45,7 +51,7 @@ function buildTable() {
 }
 
 function placeCharas() {
-  places(walked, game.players.map((_, i) => animal(i).tall)).forEach(({ x, y, size, behind }, i) => {
+  places(walked.map((n, i) => tileOf(starts[i], n)), game.players.map((_, i) => animal(i).tall)).forEach(({ x, y, size, behind }, i) => {
     const e = $('chara' + i);
     e.style.left = `${x / 12.25}%`; e.style.top = `${y / 9.45}%`;
     e.style.setProperty('--size', size);
@@ -84,6 +90,7 @@ function renderPanels() {
     $('chara' + i).classList.toggle('active', active);
     e.replaceChildren(el('span', 'num', `${i + 1}P`), faceEl(animal(i)), el('span', 'walked', `${walked[i]}マス`));
     if (isParent) e.append(el('span', 'oya', '親'));
+    if (walked[i] && walked[i] === Math.max(...walked)) { const c = el('span', 'crown'); c.title = 'いちばん先に進んでいる'; e.append(c); }
     const dice = el('div', 'dice-row');
     for (let k = 0; k < 3; k++) dice.append(dieImg(p.yaku && p.yaku.dice && p.yaku.dice[k]));
     const line = el('div', 'line'), wait = active && p.rolls ? `あと${game.rollsLeft}回` : active ? 'ふる番' : 'まだ';
