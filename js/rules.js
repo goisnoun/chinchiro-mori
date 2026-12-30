@@ -32,9 +32,13 @@ export function childWins(child, parent) {
 // いちばん強い役。親はこれと同じか、より強ければ全員に勝てる
 export const strongest = yakus => yakus.reduce((a, b) => (childWins(b, a) ? b : a));
 
-// 1周ぶんのゲーム。players はキャラIDの配列（並び順＝番の順）
+// 役の決め手になったサイコロ（光らせる目）。目ありはペアでない1個、目なしは無し、ほかの役は3個とも
+export const hits = yaku => (yaku.dice || []).map(v => yaku.id !== 'menashi' && (yaku.id !== 'me' || v === yaku.point));
+
+// 1周ぶんのゲーム。players はキャラIDの配列（並び順＝番の順＝盤面の時計回り）。first は最初の親
 export class Game {
-  constructor(players) {
+  constructor(players, first = 0) {
+    this.first = first;
     this.players = players.map(id => ({ id, nuts: 0 }));
     this.startLap();
   }
@@ -46,7 +50,7 @@ export class Game {
 
   startRound() {
     const n = this.players.length;
-    this.parent = this.round;
+    this.parent = (this.first + this.round) % n;
     this.order = Array.from({ length: n }, (_, i) => (this.parent + 1 + i) % n); // 子が先、親が最後
     this.turn = 0;
     this.settled = null;
@@ -87,14 +91,25 @@ export class Game {
     return (this.settled = { wins, parentSweep, gains });
   }
 
+  // 役が決まった人を弱い順に。same は、ひとつ前の人と同じ強さか（親は同じ役の子に勝つので、同じにはならない）
+  standings() {
+    const power = i => { const y = this.players[i].yaku; return y.rank * 10 + y.point + (i === this.parent ? 0.5 : 0); };
+    return this.players.map((_, i) => i).filter(i => this.players[i].yaku).sort((a, b) => power(a) - power(b) || a - b)
+      .map((i, k, list) => ({ i, same: k > 0 && power(i) === power(list[k - 1]) }));
+  }
+
   nextRound() {
     if (!this.settled || this.lapOver) throw new Error('次の回へは進めません');
     this.round++;
     this.startRound();
   }
 
-  winners() {
-    const top = Math.max(...this.players.map(p => p.nuts));
-    return this.players.map((_, i) => i).filter(i => this.players[i].nuts === top);
+  // 順位（上から）。木の実の数、同じなら進んだマスの多い方が上
+  ranking(walked = []) {
+    return this.players.map((_, i) => i).sort((a, b) => this.players[b].nuts - this.players[a].nuts || (walked[b] || 0) - (walked[a] || 0) || a - b);
+  }
+  winners(walked = []) { // 木の実もマスも同じなら、全員勝ち
+    const [top] = this.ranking(walked);
+    return this.players.map((_, i) => i).filter(i => this.players[i].nuts === this.players[top].nuts && (walked[i] || 0) === (walked[top] || 0));
   }
 }

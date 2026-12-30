@@ -1,5 +1,5 @@
 // 実行: tests/run.sh（Mac標準の jsc を使用。Node不要）
-import { judge, childWins, strongest, Game } from '../js/rules.js';
+import { judge, childWins, strongest, hits, Game } from '../js/rules.js';
 import { TILES, stepsOf, ownerOf, startsFor, tileOf, lapOf, places } from '../js/board.js';
 let n = 0;
 const eq = (got, want, what) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`); };
@@ -49,6 +49,31 @@ for (const k of [2, 4]) { const h = new Game([...'abcd'].slice(0, k)); let r = 1
 for (const k of [2, 3, 4]) eq(play(new Game([...'abcd'].slice(0, k)), [[4, 5, 6], [1, 2, 3], [1, 1, 2], [2, 2, 5]]).gains, [k - 1, 0, 0, 0].slice(0, k), k + '人で親が全勝');
 eq(play(new Game([...'abcd']), [[1, 1, 3], [4, 5, 6], [2, 2, 1], [1, 1, 2]]).gains, [2, 1, 0, 0], '親が2人に勝ち、1人に負け');
 eq(play(new Game([...'abcd']), [[1, 2, 3], [4, 5, 6], [2, 2, 1], [1, 1, 2]]).gains, [0, 1, 1, 1], '親が全員に負け');
+
+// 最初の親はだれからでも。そこから時計回り（番号順）に交代し、おかわりも同じ人から
+for (const k of [2, 3, 4]) for (let f = 0; f < k; f++) {
+  const h = new Game([...'abcd'].slice(0, k), f), seen = [];
+  for (let r = 0; r < k; r++) { seen.push(h.parent); eq(h.order, Array.from({ length: k }, (_, i) => (f + r + 1 + i) % k), '番の順'); play(h, Array(k).fill([1, 1, 1])); if (!h.lapOver) h.nextRound(); }
+  eq([seen, h.lapOver], [Array.from({ length: k }, (_, i) => (f + i) % k), true], `${k}人で${f}番から親`);
+  h.startLap(); eq(h.parent, f, 'おかわりの親');
+}
+
+// 木の実が同じなら、進んだマスの多い方が勝ち。マスも同じなら全員勝ち
+{
+  const h = new Game(['a', 'b', 'c']); [2, 2, 1].forEach((v, i) => { h.players[i].nuts = v; });
+  eq([h.winners([5, 9, 30]), h.ranking([5, 9, 30])], [[1], [1, 0, 2]], 'マスの差で決着');
+  eq([h.winners([9, 5, 30]), h.winners([7, 7, 30])], [[0], [0, 1]], '逆・完全な同点');
+}
+
+// 光らせる目
+eq([[5, 2, 5], [1, 1, 1], [4, 5, 6], [1, 2, 3], [1, 3, 5]].map(d => hits(judge(d)).map(Number).join('')), ['010', '111', '111', '111', '000'], '決め手の目');
+
+// いまの順位：弱い順。子どうしの同じ役は「＝」、親は同じ役の子より上
+{
+  const h = new Game([...'abcd']); eq(h.standings(), [], 'まだだれも');
+  h.roll([1, 1, 4]); h.nextPlayer(); h.roll([2, 2, 4]); h.nextPlayer(); h.roll([1, 2, 3]); eq(h.standings(), [{ i: 3, same: false }, { i: 1, same: false }, { i: 2, same: true }], '途中の順位');
+  h.nextPlayer(); h.roll([3, 3, 4]); eq(h.standings().map(s => [s.i, s.same]), [[3, false], [1, false], [2, true], [0, false]], '親は同じ目の子より上');
+}
 
 // マス：役の数字だけ進む。強い役ほど遠くへ進む。並びは時計回り
 const st = (...d) => stepsOf(judge(d));

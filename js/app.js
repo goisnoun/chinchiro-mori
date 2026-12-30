@@ -1,5 +1,5 @@
 // 画面と進行。ルールは rules.js、カメラは reader.js、キャラと素材は characters.js
-import { Game, strongest } from './rules.js';
+import { Game, hits, strongest } from './rules.js';
 import { Reader } from './reader.js';
 import { TILES, lapOf, places, startsFor, stepsOf, tileOf } from './board.js';
 import { ANIMALS, DANSHAKU, BOARD, PLAYER_COLORS, characterEl, faceEl } from './characters.js';
@@ -18,6 +18,12 @@ function dieImg(v) { // v が無ければ伏せたサイコロ
   const img = new Image();
   img.src = `assets/dice/${v || 'back'}.svg`; img.alt = v ? String(v) : '伏せたサイコロ'; img.draggable = false;
   return img;
+}
+
+// 役の決め手になったサイコロを光らせる
+function diceImgs(yaku, dice = yaku?.dice) {
+  const hit = yaku ? hits(yaku) : [], some = hit.includes(true);
+  return [0, 1, 2].map(k => { const img = dieImg(dice?.[k]); if (some) img.className = hit[k] ? `hit ${yaku.id}` : 'dim'; return img; });
 }
 
 function nutsEl(n, unit = '') {
@@ -92,9 +98,9 @@ function renderPanels() {
     if (isParent) e.append(el('span', 'oya', '親'));
     if (walked[i] && walked[i] === Math.max(...walked)) { const c = el('span', 'crown'); c.title = 'いちばん先に進んでいる'; e.append(c); }
     const dice = el('div', 'dice-row');
-    for (let k = 0; k < 3; k++) dice.append(dieImg(p.yaku && p.yaku.dice && p.yaku.dice[k]));
+    dice.append(...diceImgs(p.yaku));
     const line = el('div', 'line'), wait = active && p.rolls ? `あと${game.rollsLeft}回` : active ? 'ふる番' : 'まだ';
-    line.append(el('span', 'yaku', p.yaku ? p.yaku.name : wait), nutsEl(p.nuts));
+    line.append(p.yaku ? yakuEl(p.yaku) : el('span', 'yaku', wait), nutsEl(p.nuts));
     e.append(dice, line);
     if (game.settled) {
       const gain = game.settled.gains[i], won = gain > 0;
@@ -104,7 +110,32 @@ function renderPanels() {
   });
   const now = game.settled ? game.parent : game.current, role = now === game.parent ? '親' : '子';
   paint($('turn'), now).replaceChildren(el('span', '', game.settled ? `親は${animal(now).name}` : `${animal(now).name}の番（${role}）`), faceEl(animal(now)));
+  renderOrder();
   $('lap').textContent = `${game.round + 1}/${game.players.length}回目`;
+}
+
+function yakuEl(y) { // 目ありは数字を大きく
+  const e = el('span', 'yaku', y.id === 'me' ? 'の目' : y.name);
+  if (y.id === 'me') e.prepend(el('b', '', y.point));
+  return e;
+}
+
+// 番の看板の下：役が決まった人を弱い順に「＜」でつなぎ、まだの人は「？」で右に置く
+function renderOrder() {
+  const chip = (i, text, cls) => {
+    const e = paint(el('span', 'chip ' + cls), i);
+    e.append(faceEl(animal(i)), el('b', '', text));
+    if (i === game.parent) e.append(el('i', '', '親'));
+    return e;
+  };
+  const done = game.standings();
+  $('order').replaceChildren(
+    ...done.flatMap(({ i, same }, k) => {
+      const y = game.players[i].yaku;
+      return [...(k ? [el('span', 'lt', same ? '＝' : '＜')] : []), chip(i, y.id === 'me' ? y.point : y.name, (y.id === 'me' ? 'me' : 'name') + (k === done.length - 1 ? ' top' : ''))];
+    }),
+    ...game.order.filter(i => !game.players[i].yaku).map(i => chip(i, '？', 'yet')),
+  );
 }
 
 const say = text => $('say').replaceChildren(faceEl(DANSHAKU), el('span', '', text));
@@ -116,7 +147,24 @@ function actions(...list) { // [文字, 処理, 主ボタンか, サイコロの
     return b;
   }));
 }
-const bowlDice = dice => $('bowl-dice').replaceChildren(...(dice || []).map(dieImg));
+const bowlDice = (dice, yaku) => $('bowl-dice').replaceChildren(...(dice ? diceImgs(yaku, dice) : []));
+
+/* ---------- カットイン ---------- */
+let endCutin = () => {};
+// キャラと大きな文字を画面いっぱいに出す。タップで飛ばせる
+function cutin(c, kind, title, sub, i = -1) {
+  endCutin();
+  return new Promise(done => {
+    const e = $('cutin'), text = el('div', 'text');
+    text.append(...title.map(t => el('strong', '', t)), el('span', '', sub));
+    const band = el('div', 'band'); band.append(characterEl(c), text);
+    e.className = kind; paint(e, i); e.style.setProperty('--len', Math.max(...title.map(t => t.length)));
+    e.replaceChildren(band); e.hidden = false;
+    const timer = setTimeout(() => endCutin(), kind === 'none' ? 1700 : 2000);
+    endCutin = () => { clearTimeout(timer); e.hidden = true; endCutin = () => {}; done(); };
+  });
+}
+$('cutin').onclick = () => endCutin();
 
 /* ---------- 進行 ---------- */
 function stopReading() {
@@ -171,13 +219,24 @@ function confirmShonben(auto) {
 }
 
 async function commit(dice) {
-  const i = game.current;
-  if (!game.roll(dice)) return ready(dice ? '目なし' : 'ションベン');
+  const i = game.current, decided = game.roll(dice), id = walkId;
+  actions();
+  if (!decided) {
+    await cutin(DANSHAKU, 'none', [dice ? '役なし！' : 'ションベン！', 'もういちど！'], `${animal(i).name}、あと${game.rollsLeft}回`);
+    if (id === walkId) ready(dice ? '目なし' : 'ションベン');
+    return;
+  }
   const y = game.players[i].yaku, name = animal(i).name, steps = stepsOf(y);
-  renderPanels(); bowlDice(dice);
+  renderPanels(); bowlDice(dice, y);
+  if (y.id === 'menashi') await cutin(DANSHAKU, 'none', ['役なし！'], `${name}は3回とも役が出なかった`);
+  else {
+    await wait(700); // 光ったサイコロを見せてから
+    if (id !== walkId) return;
+    await cutin(animal(i), y.id, [y.id === 'hifumi' ? 'ヒフミ…' : `${y.name}！`], y.id === 'hifumi' ? `${name}は即負け` : `${name}が${steps}マス進む`, i);
+  }
+  if (id !== walkId) return;
   if (steps) {
     say(`${y.name}！${name}、${steps}マス進みたまえ！`);
-    actions();
     if (!await walk(i, steps)) return;
     renderPanels();
   }
@@ -186,10 +245,9 @@ async function commit(dice) {
     hifumi: `ヒフミ…${name}は即負けだ。`, menashi: `${name}は役なし。目なしで負けだ。`, me: `${name}は${y.name}だ。`,
   }[y.id]);
   if (game.allRolled) { // 親が振り終わったら、役を見せてから自動で勝負の結果へ
-    const id = walkId;
-    actions();
+    const now = walkId;
     await wait(2000);
-    if (id === walkId) settle();
+    if (now === walkId) settle();
   } else actions(['つぎの人へ', () => { game.nextPlayer(); ready(); }, true]);
 }
 
@@ -205,11 +263,12 @@ function settle() {
 
 function showResult() {
   reader.close();
-  const win = game.winners();
+  const win = game.winners(walked), nuts = game.players.map(p => p.nuts), tied = nuts.filter(n => n === Math.max(...nuts)).length;
   $('result-title').textContent = win.length === game.players.length ? 'みんな引き分け！' : `${win.map(i => animal(i).name).join('と')}の勝ち！`;
-  $('ranking').replaceChildren(...game.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.nuts - a.p.nuts).map(({ p, i }) => {
+  $('result-note').hidden = win.length === tied; // 木の実が同じで、マスの数で決まったときだけ
+  $('ranking').replaceChildren(...game.ranking(walked).map(i => {
     const li = paint(el('li', win.includes(i) ? 'win' : ''), i);
-    li.append(el('span', 'num', `${i + 1}P`), characterEl(animal(i)), nutsEl(p.nuts, '個'), el('small', '', `${walked[i]}マス`));
+    li.append(el('span', 'num', `${i + 1}P`), characterEl(animal(i)), nutsEl(nuts[i], '個'), el('small', '', `${walked[i]}マス`));
     return li;
   }));
   $('result').hidden = false;
@@ -233,16 +292,51 @@ for (let v = 1; v <= 6; v++) {
 $('manual-cancel').onclick = () => { $('manual').hidden = true; read(); };
 
 /* ---------- タイトル → 人数 → キャラえらび → ゲーム ---------- */
-const SCREENS = ['title', 'players', 'pick', 'soon', 'result'];
+const SCREENS = ['title', 'players', 'pick', 'slot', 'soon', 'result'];
 const show = id => SCREENS.forEach(s => { $(s).hidden = s !== id; }); // id が無ければゲーム画面
 let seats = 0, picks = []; // 人数と、1Pから順にえらんだキャラ
 
-function start(ids) {
-  game = new Game(ids);
+function start(ids, first) {
+  game = new Game(ids, first);
   show(); buildTable(); ready();
 }
+
+/* ---------- 親ぎめスロット：3つのリールが同じキャラでそろう。その人から時計回りに親が交代 ---------- */
+const TURNS = 24; // 止まるまでに流れる顔の数（めやす）
+function openSlot(ids) {
+  const n = ids.length, list = ids.map(id => ANIMALS.find(a => a.id === id)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const loops = Math.ceil(TURNS / n);
+  const reels = [0, 1, 2].map(() => {
+    const strip = el('div', 'strip');
+    for (let k = 0; k < (loops + 1) * n; k++) { const f = paint(el('span'), k % n); f.append(faceEl(list[k % n])); strip.append(f); }
+    return strip;
+  });
+  const at = k => `translateY(calc(var(--h) * ${-k}))`;
+  $('reels').replaceChildren(...reels.map(r => { const w = el('div', 'reel'); w.append(r); return w; }));
+  $('reels').classList.remove('done');
+  $('slot-title').textContent = 'さいしょの親はだれ？'; paint($('slot-title'), -1);
+  $('slot-note').textContent = 'ストップをおして決めたまえ。';
+  const spins = calm ? [] : reels.map((r, k) => r.animate([{ transform: at(0) }, { transform: at(n) }], { duration: n * (95 + k * 12), iterations: Infinity }));
+  const go = $('slot-go');
+  go.textContent = 'ストップ！'; go.disabled = false;
+  go.onclick = async () => {
+    go.disabled = true;
+    const first = Math.floor(Math.random() * n), end = loops * n + first;
+    await Promise.all(reels.map((r, k) => {
+      spins[k]?.cancel();
+      r.style.transform = at(end);
+      return calm ? null : r.animate([{ transform: at(0) }, { transform: at(end) }], { duration: 1300 + k * 650, easing: 'cubic-bezier(.2, .6, .25, 1)' }).finished;
+    }));
+    $('reels').classList.add('done');
+    $('slot-title').textContent = `親は ${first + 1}P ${list[first].name}！`; paint($('slot-title'), first);
+    $('slot-note').textContent = `親の順番：${ids.map((_, k) => `${(first + k) % n + 1}P`).join(' → ')}`;
+    go.textContent = 'はじめる'; go.disabled = false;
+    go.onclick = () => start(ids, first);
+  };
+  show('slot');
+}
 function toTitle() {
-  stopReading(); stopWalking(); reader.close();
+  stopReading(); stopWalking(); endCutin(); reader.close();
   show('title');
 }
 function openPick(n) {
@@ -267,7 +361,7 @@ for (const a of ANIMALS) {
   $('pick-list').append(b);
 }
 $('pick-back').onclick = () => { if (picks.length) { picks.pop(); renderPick(); } else show('players'); };
-$('pick-go').onclick = () => start(picks);
+$('pick-go').onclick = () => openSlot([...picks]);
 $('cast').append(...[DANSHAKU, ...ANIMALS].map(characterEl));
 $('mode-normal').onclick = () => show('players');
 $('mode-sugoroku').onclick = () => show('soon');

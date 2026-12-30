@@ -30,6 +30,7 @@
       </div>
     </div>
     <p id="turn" class="sign"></p>
+    <div id="order" aria-label="いまの順位（右ほど強い）"></div>
     <p id="say" role="status" aria-live="polite"></p>
     <div id="lap"></div>
     <button id="quit" aria-label="ゲームをやめる">×</button>
@@ -37,6 +38,8 @@
   <section id="panels" aria-label="プレイヤー"></section>
   <div id="actions"></div>
 </main>
+
+<div id="cutin" role="status" hidden></div>
 
 <div id="title" class="screen forest">
   <h1><img src="assets/logo.webp" alt="チンチロの森" width="900" height="871"></h1>
@@ -71,6 +74,13 @@
   </div>
 </div>
 
+<div id="slot" class="screen forest" hidden>
+  <h2 id="slot-title" class="sign" aria-live="polite"></h2>
+  <div id="reels"></div>
+  <p id="slot-note" class="note"></p>
+  <button id="slot-go" class="btn main"></button>
+</div>
+
 <div id="soon" class="screen forest" hidden>
   <div class="card">
     <h2 class="sign">すごろくモードは開発中！</h2>
@@ -89,6 +99,7 @@
 
 <div id="result" class="screen forest" hidden>
   <h2 id="result-title" class="sign"></h2>
+  <p id="result-note" class="note" hidden>木の実は同じ数。進んだマスの多い方が勝ち！</p>
   <ol id="ranking"></ol>
   <div class="row">
     <button id="again" class="btn main">おかわりする？<small>もう1周</small></button>

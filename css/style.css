@@ -53,6 +53,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .panel .dice-row { grid-area: 1 / 2; grid-template-columns: repeat(3, minmax(0, 34px)); gap: 4px; }
 .dice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 46px)); justify-content: center; gap: 5px; }
 .dice-row img { width: 100%; display: block; }
+/* 役の決め手になった目を光らせる。ヒフミは青白く */
+.hit { --g: #ffb81c; border-radius: 22%; box-shadow: 0 0 0 2px var(--g), 0 0 7px 3px var(--g); animation: hit 1s ease-in-out infinite; }
+.hit.hifumi { --g: #6f8fd0; }
+@keyframes hit { 50% { box-shadow: 0 0 0 3px #fff6c9, 0 0 14px 7px var(--g); } }
+.dim { opacity: .5; }
+.yaku b { margin-right: 1px; color: var(--red); font-size: 24px; line-height: 1; }
 .line { grid-area: 2 / 2; display: flex; justify-content: center; align-items: center; gap: 7px; font-weight: bold; white-space: nowrap; font-size: 14px; line-height: 1.3; }
 .nuts { display: inline-flex; align-items: center; gap: 4px; }
 .nuts img { height: 1.35em; }
@@ -66,7 +72,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- 盤面（.table は画像 1225×945 と同じ比率。--u が画像の1pxぶん） ---------- */
 #stage {
   position: relative; min-width: 0; min-height: 0; container-type: size;
-  --top: 96px;
+  --top: 130px;
 }
 #stage > *, .table > *, #charas > *, .opening > * { position: absolute; }
 #stage > * { /* 盤面の幅 --w、画像の1pxぶん --u、盤面の中心の高さ --cy。--top は看板と吹き出し2行ぶん */
@@ -150,17 +156,29 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 #turn { top: 0; left: 50%; transform: translateX(-50%); z-index: 5; padding: 5px 10px 5px 18px; font-size: 16px; }
 #turn .face { width: 26px; height: 26px; box-shadow: 0 0 0 3px var(--pc); }
-#pick-title { border: 3px solid var(--pc, transparent); }
+#order { /* いまの順位 */
+  top: 37px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 99px; background: #fffaf0ee; box-shadow: 0 2px 4px #3a261855; white-space: nowrap; font-weight: bold;
+}
+.chip { position: relative; display: flex; align-items: center; gap: 3px; padding-right: 5px; border-radius: 99px; background: color-mix(in srgb, var(--pc) 35%, #fff); }
+.chip .face { width: 26px; height: 26px; box-shadow: 0 0 0 2px var(--pc); }
+.chip b { font-size: 12px; line-height: 1; }
+.chip.me b { min-width: 14px; color: var(--red); font-size: 21px; text-align: center; }
+.chip.yet { opacity: .6; }
+.chip.top { box-shadow: 0 0 0 2px #ff7a1a; }
+.chip i { position: absolute; left: -3px; bottom: -4px; padding: 0 3px; border-radius: 5px; background: var(--red); color: #fff; font-size: 9px; font-style: normal; line-height: 1.35; }
+.lt { font-size: 14px; }
+@media (max-width: 350px) { #order { gap: 2px; padding: 3px 4px; } .chip { padding-right: 3px; gap: 2px; } .chip .face { width: 22px; height: 22px; } .chip b { font-size: 11px; } .lt { font-size: 11px; } }
+#pick-title, #slot-title { border: 3px solid var(--pc, transparent); }
 #say { /* 男爵の帽子の横から出る吹き出し。長いセリフは上へのびる */
-  right: calc(50% - var(--w) / 2 + 118 * var(--u)); top: calc(var(--cy) - var(--w) * .386 - 118 * var(--u)); transform: translateY(-100%); z-index: 7;
-  display: flex; align-items: center; gap: 7px; width: max-content; max-width: calc(50% + var(--w) / 2 - 118 * var(--u)); padding: 8px 14px;
+  right: calc(50% - var(--w) / 2 + 118 * var(--u)); top: calc(var(--cy) - var(--w) * .386 - 118 * var(--u)); transform: translateY(-100%) scale(.95); transform-origin: 100% 100%; z-index: 7;
+  display: flex; align-items: center; gap: 7px; width: max-content; max-width: calc(50% + var(--w) / 2 - 118 * var(--u) - 14px); padding: 8px 14px;
   border-radius: 18px; background: #fffdf6; border: 2px solid #a5202b; font-size: 14px; font-weight: bold; line-height: 1.35; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere;
-  box-shadow: 0 0 0 4px #fff3b899, 0 0 16px 7px #ffd35c88; animation: aura 2.4s ease-in-out infinite;
+  box-shadow: 0 0 0 4px #fff3b899, 0 0 16px 7px #ffd35c88; animation: aura 1.3s ease-in-out infinite;
 }
 #say::after { /* しっぽ */
   content: ""; position: absolute; right: -8px; bottom: 11px; width: 13px; height: 13px; background: #fffdf6; border: solid #a5202b; border-width: 2px 2px 0 0; transform: rotate(45deg);
 }
-@keyframes aura { 50% { box-shadow: 0 0 0 7px #fff3b866, 0 0 26px 13px #ffd35c66; } }
+@keyframes aura { 50% { transform: translateY(-100%) scale(1.05); box-shadow: 0 0 0 7px #fff3b899, 0 0 26px 13px #ffd35c88; } }
 #say .face { display: none; width: 26px; height: 26px; margin: -3px 0; flex: none; }
 /* 読み取り中は男爵が隠れるので、顔を吹き出しの中に出す */
 .live #say .face { display: block; }
@@ -234,6 +252,43 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
 .tag { position: absolute; left: -4px; top: -8px; padding: 2px 12px; border: 2px solid #fffaf0; border-radius: 10px; background: var(--pc); color: var(--ink); font-size: 18px; box-shadow: 0 1px 3px #3a261866; }
 .tag:empty { display: none; }
 
+/* 親ぎめスロット */
+#reels { --h: min(27vw, 26vh, 120px); display: flex; gap: 10px; padding: 14px; border-radius: 22px; background: linear-gradient(#94653f, #7a4f2e); outline: 2px dashed #d3a876; outline-offset: -7px; box-shadow: 0 5px 12px #2a331a77; }
+.reel { width: var(--h); height: var(--h); overflow: hidden; border-radius: 14px; background: #fffaf0; box-shadow: inset 0 0 0 3px #5e3a20; }
+.reel span { display: grid; place-items: center; height: var(--h); background: color-mix(in srgb, var(--pc) 40%, #fffaf0); }
+.reel .face { width: 80%; height: auto; aspect-ratio: 1; box-shadow: 0 0 0 4px var(--pc); }
+#reels.done .reel { animation: win .5s ease-in-out 4 alternate; }
+@keyframes win { to { transform: scale(1.06); box-shadow: 0 0 0 4px #ffd35c, 0 0 18px 7px #ffb81c; } }
+#slot-title { font-size: 21px; }
+#slot-note, #result-note { padding: 6px 16px; border-radius: 99px; background: #fffaf0ee; }
+#slot-go { min-width: 180px; min-height: 56px; font-size: 21px; }
+#slot-go:disabled { opacity: .5; }
+
+/* カットイン：斜めの帯に、キャラと役の名前 */
+#cutin { --bg: var(--pc); --fg: var(--red); position: fixed; inset: 0; z-index: 9; display: grid; align-items: center; overflow: hidden; background: #2a1a10aa; animation: fade .15s; }
+.band {
+  --ch: min(52vh, 62vw, 340px); position: relative; display: flex; justify-content: center; align-items: center; gap: min(4vw, 34px); height: calc(var(--ch) * 1.12); padding: 0 3vw;
+  background: radial-gradient(circle at 50% 50%, #fffdf2 12%, #fffdf200 62%), repeating-conic-gradient(from 0deg at 50% 50%, var(--bg) 0 5deg, color-mix(in srgb, var(--bg) 62%, #fff) 5deg 10deg);
+  clip-path: polygon(0 9%, 100% 0, 100% 91%, 0 100%); animation: band .28s cubic-bezier(.2, .8, .3, 1);
+}
+#cutin .chara { --u: calc(var(--ch) / 461); --size: 1; flex: none; animation: from-left .4s .08s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+#cutin:not(.none) .chara { --u: calc(var(--ch) / 370); }
+#cutin .text { display: grid; justify-items: center; gap: 8px; animation: from-right .4s .16s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+#cutin strong {
+  color: var(--fg); font-size: min(calc(58vw / var(--len)), 17vh, 96px); line-height: 1.1; white-space: nowrap;
+  text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px 2px #fff, 2px -2px #fff, -2px -2px #fff, 0 6px 6px #3a261877;
+}
+#cutin .text span { padding: 3px 12px; border-radius: 99px; background: #3a2618dd; color: #fff6e0; font-size: min(3.7vw, 18px); font-weight: bold; white-space: nowrap; }
+#cutin.shigoro, #cutin.arashi, #cutin.pinzoro { --bg: #ffc42e; --fg: #d8323c; }
+#cutin.pinzoro .band { animation: band .28s cubic-bezier(.2, .8, .3, 1), flash .4s .3s 4 alternate; }
+#cutin.none { --bg: #b98a5e; --fg: #7a4f2e; }
+#cutin.hifumi { --bg: #6d7fae; --fg: #3c4c82; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes band { from { transform: scaleY(0); } }
+@keyframes flash { to { filter: brightness(1.12) saturate(1.5); } }
+@keyframes from-left { from { transform: translateX(-90vw); } }
+@keyframes from-right { from { transform: translateX(90vw); } }
+
 #ranking { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; --u: .27px; }
 #ranking li {
   position: relative; border: 3px solid var(--pc);
@@ -257,7 +312,7 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
 /* 背の低い横向き（スマホ）：下に置くとお椀が小さくなるので、ステータスは左右に分ける */
 @media (orientation: landscape) and (max-height: 500px) {
   #game { grid-template: 1fr 1fr / clamp(150px, 22vw, 200px) minmax(0, 1fr) clamp(150px, 22vw, 200px); gap: 0 6px; }
-  #stage { grid-area: 1 / 2 / 3 / 3; --top: 42px; padding: 0; margin-bottom: 40px; }
+  #stage { grid-area: 1 / 2 / 3 / 3; --top: 76px; padding: 0; margin-bottom: 40px; }
   #actions { grid-area: 1 / 2 / 3 / 3; align-self: end; height: 50px; }
   #panels { display: contents; }
   #game::before { grid-area: 1 / 1 / 3 / 2; margin: -6px -14px -4px -6px; -webkit-mask: linear-gradient(90deg, #000 85%, #0000); mask: linear-gradient(90deg, #000 85%, #0000); }
@@ -268,6 +323,7 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
   [data-players="2"] #panel0 { grid-area: 1 / 1 / 3 / 2; } [data-players="2"] #panel1 { grid-area: 1 / 3 / 3 / 4; }
   [data-players="3"] #panel2 { grid-area: 1 / 3 / 3 / 4; }
   #turn { display: none; }
+  #order { top: 0; }
   #say { font-size: 13px; padding: 6px 12px; }
   #lap { top: auto; bottom: -34px; }
   .forest { --hz: 50vh; --fh: 180px; }
