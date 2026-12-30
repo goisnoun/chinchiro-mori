@@ -262,16 +262,29 @@ function settle() {
   else actions(['つぎの親へ', () => { game.nextRound(); ready(); }, true]);
 }
 
+// 結果のメロン課長：人数に合うほかのゲームをすすめる（文は折り返してよい所で区切る）
+const MELON = {
+  two: { url: 'https://goisnoun.github.io/dice-battle-v2/', text: ['チンチロで', 'モンスター召喚', 'バトルもあるっす'] },
+  more: { url: 'https://goisnoun.github.io/chirotaro/', text: ['３人いるなら', '共闘チンチロも', 'ぜひっす'] },
+};
 function showResult() {
   reader.close();
   const win = game.winners(walked), nuts = game.players.map(p => p.nuts), tied = nuts.filter(n => n === Math.max(...nuts)).length;
   $('result-title').textContent = win.length === game.players.length ? 'みんな引き分け！' : `${win.map(i => animal(i).name).join('と')}の勝ち！`;
   $('result-note').hidden = win.length === tied; // 木の実が同じで、マスの数で決まったときだけ
-  $('ranking').replaceChildren(...game.ranking(walked).map(i => {
-    const li = paint(el('li', win.includes(i) ? 'win' : ''), i);
-    li.append(el('span', 'num', `${i + 1}P`), characterEl(animal(i)), nutsEl(nuts[i], '個'), el('small', '', `${walked[i]}マス`));
+  // 切り株の表彰台。左から 2位・1位・3位・4位。同じ順位なら同じ高さ
+  const ranks = game.ranks(walked);
+  $('ranking').replaceChildren(...game.ranking(walked).map((i, k) => {
+    const li = paint(el('li', `rank${ranks[i]}`), i), chara = characterEl(animal(i)), stump = el('div', 'stump');
+    li.style.order = [1, 0, 2, 3][k];
+    if (ranks[i] === 1) chara.append(el('span', 'crown'));
+    stump.append(el('b', 'medal', ranks[i]), nutsEl(nuts[i], '個'), el('small', '', `${walked[i]}マス`));
+    li.append(chara, el('span', 'num', `${i + 1}P`), stump);
     return li;
   }));
+  const melon = game.players.length > 2 ? MELON.more : MELON.two;
+  $('result-melon').href = melon.url;
+  $('result-melon').lastElementChild.replaceChildren(...melon.text.map(t => el('i', '', t)));
   $('result').hidden = false;
 }
 

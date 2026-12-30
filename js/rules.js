@@ -108,8 +108,11 @@ export class Game {
   ranking(walked = []) {
     return this.players.map((_, i) => i).sort((a, b) => this.players[b].nuts - this.players[a].nuts || (walked[b] || 0) - (walked[a] || 0) || a - b);
   }
-  winners(walked = []) { // 木の実もマスも同じなら、全員勝ち
-    const [top] = this.ranking(walked);
-    return this.players.map((_, i) => i).filter(i => this.players[i].nuts === this.players[top].nuts && (walked[i] || 0) === (walked[top] || 0));
+  ranks(walked = []) { // 各プレイヤーが何位か。木の実もマスも同じなら同じ順位（1・1・3位）
+    const score = this.players.map((p, i) => [p.nuts, walked[i] || 0]);
+    return score.map(([n, w]) => 1 + score.filter(([m, v]) => m > n || (m === n && v > w)).length);
+  }
+  winners(walked = []) { // 1位が同じなら、全員勝ち
+    return this.ranks(walked).flatMap((r, i) => (r === 1 ? [i] : []));
   }
 }

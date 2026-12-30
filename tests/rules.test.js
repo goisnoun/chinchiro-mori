@@ -62,6 +62,7 @@ for (const k of [2, 3, 4]) for (let f = 0; f < k; f++) {
 {
   const h = new Game(['a', 'b', 'c']); [2, 2, 1].forEach((v, i) => { h.players[i].nuts = v; });
   eq([h.winners([5, 9, 30]), h.ranking([5, 9, 30])], [[1], [1, 0, 2]], 'マスの差で決着');
+  eq([h.ranks([5, 9, 30]), h.ranks([7, 7, 30]), h.ranks([1, 2, 0])], [[2, 1, 3], [1, 1, 3], [2, 1, 3]], '順位');
   eq([h.winners([9, 5, 30]), h.winners([7, 7, 30])], [[0], [0, 1]], '逆・完全な同点');
 }
 
