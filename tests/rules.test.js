@@ -1,6 +1,6 @@
 // 実行: tests/run.sh（Mac標準の jsc を使用。Node不要）
 import { judge, childWins, Game } from '../js/rules.js';
-import { TILES, stepsOf, nextTile, places } from '../js/board.js';
+import { TILES, START, stepsOf, tileOf, lapOf, places } from '../js/board.js';
 let n = 0;
 const eq = (got, want, what) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`); };
 const id = (...d) => judge(d).id;
@@ -42,12 +42,13 @@ throws(() => g.nextRound(), '1周の後は進めない');
 g.startLap(); eq([g.parent, g.players.map(p => p.nuts), g.lapOver], [0, [1, 3, 0], false], 'おかわり');
 for (const k of [2, 4]) { const h = new Game([...'abcd'].slice(0, k)); let r = 1; play(h, Array(k).fill([1, 1, 1])); while (!h.lapOver) { h.nextRound(); play(h, Array(k).fill([1, 1, 1])); r++; } eq([r, h.winners().length], [k, k], k + '人は' + k + '回・同数優勝'); }
 
-// マス：出た目の合計だけ進む。並びは時計回りで、1周するともとのマスに戻る
-eq([stepsOf([4, 5, 6]), stepsOf([1, 1, 1]), stepsOf(null)], [15, 3, 0], '進む数');
+// マス：役の数字だけ進む。強い役ほど遠くへ進む。並びは時計回り
+const st = (...d) => stepsOf(judge(d));
+eq([st(2, 2, 6), st(5, 2, 5), st(1, 1, 1), st(3, 3, 3), st(4, 5, 6), st(1, 2, 3), st(1, 3, 5)], [6, 2, 20, 15, 10, 0, 0], '進む数');
+for (const a of ladder) for (const b of ladder) if (stepsOf(a) > stepsOf(b)) eq(childWins(a, b), true, `${a.name} は ${b.name} より強くて遠い`);
 const angles = TILES.map(([x, y]) => Math.atan2(y - 430, x - 612));
-angles.forEach((a, i) => { const d = angles[nextTile(i)] - a, turn = Math.atan2(Math.sin(d), Math.cos(d)); eq(turn > 0 && turn < 0.7, true, `${i}→${nextTile(i)} が時計回り`); });
-let t = 7; for (let k = 0; k < TILES.length; k++) t = nextTile(t);
-eq([TILES.length, t], [20, 7], '1周');
-eq([new Set(places([3, 3, 3, 3]).map(p => p.x)).size, places([3, 5])[0].x], [4, TILES[3][0]], '同じマスでは横にずれる');
+angles.forEach((a, i) => { const d = angles[(i + 1) % TILES.length] - a, turn = Math.atan2(Math.sin(d), Math.cos(d)); eq(turn > 0 && turn < 0.7, true, `${i} の次が時計回り`); });
+eq([0, 19, 20, 45].map(t => [tileOf(t), lapOf(t)]), [[START, 1], [START - 1, 1], [START, 2], [19, 3]], 'いるマスと周');
+eq([new Set(places([3, 3, 3, 3]).map(p => p.x)).size, places([0, 5])[0].x], [4, TILES[START][0]], '同じマスでは横にずれる');
 
 print(`OK（${n}件）`);

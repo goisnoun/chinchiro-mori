@@ -2,12 +2,14 @@
 //   sprite : 立ち絵（透過 WebP / PNG）。足元が画像の下端にくるように切り抜く。null なら仮素材（色付きの丸＋名前）
 //   face   : ステータスカードと看板に出す丸い顔（正方形の画像）
 //   tall   : 立ち絵の高さ。盤面の画像（幅1225）と同じ物差しの px
-// 並び順＝番の順（①さる ②ネズミ ③うさぎ ④くま）
+// 並び順＝えらぶ画面での並び
 export const ANIMALS = [
   { id: 'saru', name: 'さる', color: '#7a4a2c', sprite: 'assets/chars/saru.webp', face: 'assets/chars/saru-face.webp', tall: 363 },
   { id: 'nezumi', name: 'ネズミ', color: '#7f8a94', sprite: 'assets/chars/nezumi.webp', face: 'assets/chars/nezumi-face.webp', tall: 236 },
   { id: 'usagi', name: 'うさぎ', color: '#e08a98', sprite: 'assets/chars/usagi.webp', face: 'assets/chars/usagi-face.webp', tall: 311 },
   { id: 'kuma', name: 'くま', color: '#a87549', sprite: 'assets/chars/kuma.webp', face: 'assets/chars/kuma-face.webp', tall: 342 },
+  { id: 'buta', name: 'ぶた', color: '#e58f8f', sprite: 'assets/chars/buta.webp', face: 'assets/chars/buta-face.webp', tall: 268 },
+  { id: 'risu', name: 'リス', color: '#9a6a42', sprite: 'assets/chars/risu.webp', face: 'assets/chars/risu-face.webp', tall: 185 },
 ];
 // 審判役。サイコロは振らない
 export const DANSHAKU = { id: 'danshaku', name: '男爵', color: '#a5202b', sprite: 'assets/chars/danshaku.webp', face: 'assets/chars/danshaku-face.webp', tall: 461 };

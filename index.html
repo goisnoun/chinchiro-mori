@@ -3,18 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#d8cbb8">
-<title>チンチロの森 シンプル版</title>
+<meta name="theme-color" content="#ece2ce">
+<title>チンチロの森</title>
+<meta name="description" content="サイコロ3個とお椀で遊ぶ、森のチンチロ。目はカメラで読み取ります。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="チンチロの森">
+<meta property="og:description" content="サイコロ3個とお椀で遊ぶ、森のチンチロ。目はカメラで読み取ります。">
+<meta property="og:url" content="https://goisnoun.github.io/chinchiro-mori/">
+<meta property="og:image" content="https://goisnoun.github.io/chinchiro-mori/assets/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/dice/1.svg">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<main id="game">
-  <section id="col-left" class="col" aria-label="左のプレイヤー"></section>
-
+<main id="game" class="forest">
   <section id="stage">
     <div class="table">
       <div class="bowl-front"></div>
+      <span id="start-mark">スタート</span>
       <div id="charas"></div>
       <div class="opening">
         <video id="video" playsinline muted></video>
@@ -22,26 +28,60 @@
         <div id="bowl-dice"></div>
       </div>
     </div>
-    <p id="turn"></p>
+    <p id="turn" class="sign"></p>
     <p id="say" role="status" aria-live="polite"></p>
     <div id="lap"></div>
     <button id="quit" aria-label="ゲームをやめる">×</button>
-    <div id="actions"></div>
   </section>
-
-  <section id="col-right" class="col" aria-label="右のプレイヤー"></section>
+  <section id="panels" aria-label="プレイヤー"></section>
+  <div id="actions"></div>
 </main>
 
-<div id="title" class="screen">
-  <h1>チンチロの森<small>シンプル版</small></h1>
+<div id="title" class="screen forest">
+  <h1><img src="assets/logo.webp" alt="チンチロの森" width="900" height="871"></h1>
+  <div class="modes">
+    <button id="mode-normal" class="btn main">ノーマルモード</button>
+    <button id="mode-sugoroku" class="btn">すごろくモード<small>開発中</small></button>
+  </div>
   <div id="cast"></div>
-  <p>なんにんで遊ぶ？</p>
-  <div id="counts"></div>
-  <p class="note"><span>サイコロ3個とお椀を用意してね。</span><span>目はカメラで読み取ります。</span></p>
 </div>
 
-<div id="result" class="screen" hidden>
-  <h2 id="result-title"></h2>
+<div id="players" class="screen forest" hidden>
+  <div class="card">
+    <h2 class="sign">なんにんで遊ぶ？</h2>
+    <div id="counts" class="row"></div>
+    <p class="note"><span>サイコロ3個とお椀を用意してね。</span><span>目はカメラで読み取ります。</span></p>
+    <button id="players-back" class="btn">もどる</button>
+  </div>
+</div>
+
+<div id="pick" class="screen forest" hidden>
+  <h2 id="pick-title" class="sign" aria-live="polite"></h2>
+  <div id="pick-list"></div>
+  <div class="row">
+    <button id="pick-back" class="btn">もどる</button>
+    <button id="pick-go" class="btn main">はじめる</button>
+  </div>
+</div>
+
+<div id="soon" class="screen forest" hidden>
+  <div class="card">
+    <h2 class="sign">すごろくモードは開発中！</h2>
+    <div id="soon-cast"></div>
+    <p class="note"><span>いま森のみんなで準備中。</span><span>シェアして待っていてくれたまえ。</span></p>
+    <div class="row">
+      <button id="share-native" class="btn main">シェアする</button>
+      <a id="share-x" class="btn" target="_blank" rel="noopener">X</a>
+      <a id="share-line" class="btn" target="_blank" rel="noopener">LINE</a>
+      <a id="share-fb" class="btn" target="_blank" rel="noopener">Facebook</a>
+      <button id="share-copy" class="btn">リンクをコピー</button>
+    </div>
+    <button id="soon-back" class="btn">もどる</button>
+  </div>
+</div>
+
+<div id="result" class="screen forest" hidden>
+  <h2 id="result-title" class="sign"></h2>
   <ol id="ranking"></ol>
   <div class="row">
     <button id="again" class="btn main">おかわりする？<small>もう1周</small></button>
@@ -49,11 +89,13 @@
   </div>
 </div>
 
-<div id="manual" class="screen" hidden>
-  <p>出た目を3つタップしてね</p>
-  <div id="manual-picked" class="dice-row"></div>
-  <div id="manual-keys"></div>
-  <button id="manual-cancel" class="btn">もどる</button>
+<div id="manual" class="screen forest" hidden>
+  <div class="card">
+    <h2 class="sign">出た目を3つタップしてね</h2>
+    <div id="manual-picked" class="dice-row"></div>
+    <div id="manual-keys"></div>
+    <button id="manual-cancel" class="btn">もどる</button>
+  </div>
 </div>
 
 <script src="js/vendor/vision.js"></script>

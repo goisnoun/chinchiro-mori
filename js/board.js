@@ -5,19 +5,25 @@ export const TILES = [
   [515, 72], [655, 68], [807, 90], [920, 146], [1018, 232], [1070, 335], [1088, 450], [1064, 562], [1000, 655], [873, 752],
   [712, 778], [552, 785], [403, 750], [268, 685], [158, 605], [135, 480], [147, 367], [190, 262], [264, 178], [380, 112],
 ];
+export const START = 14; // スタートのマス（白）
 
-// 進むマスの数＝出た目の合計。ションベン（null）は進まない
-export const stepsOf = dice => (dice || []).reduce((a, b) => a + b, 0);
-export const nextTile = t => (t + 1) % TILES.length;
+// 役ごとの進むマスの数。強い役ほど遠くへ進む。目ありは「ペアでない数字」、目なし・ヒフミは進まない
+export const YAKU_STEPS = { shigoro: 10, arashi: 15, pinzoro: 20 };
+export const stepsOf = yaku => (yaku.id === 'me' ? yaku.point : YAKU_STEPS[yaku.id] || 0);
 
-// 各コマの足元の位置と大きさ。tiles はコマごとのマス番号。同じマスにいるコマは横にずらす
-export function places(tiles) {
+export const tileOf = total => (START + total) % TILES.length;          // 合計で進んだ数 → いるマス
+export const lapOf = total => Math.floor(total / TILES.length) + 1;     // → 何周目か
+
+// 各コマの足元の位置と大きさ。totals はコマごとの合計。同じマスにいるコマはずらして並べる（背の高い順に後ろから）
+const SPREAD = [[], [[0, 0]], [[-40, 0], [40, 0]], [[0, -24], [-46, 12], [46, 14]], [[-36, -26], [42, -22], [-54, 22], [46, 28]]];
+export function places(totals, talls = []) {
+  const tiles = totals.map(tileOf);
   return tiles.map((t, i) => {
-    const same = tiles.flatMap((u, k) => (u === t ? [k] : [])), [x, y] = TILES[t];
-    const gap = same.length > 1 ? 150 / same.length : 0;
+    const same = tiles.flatMap((u, k) => (u === t ? [k] : [])).sort((a, b) => (talls[b] || 0) - (talls[a] || 0) || a - b);
+    const [x, y] = TILES[t], [dx, dy] = SPREAD[same.length][same.indexOf(i)];
     return {
-      x: x + (same.indexOf(i) - (same.length - 1) / 2) * gap,
-      y: y + 16,
+      x: x + dx,
+      y: y + 16 + dy,
       size: 0.6 + 0.28 * (y - 68) / 717, // 奥は小さく、手前は大きく
       behind: y < 130,                   // お椀の奥
     };
