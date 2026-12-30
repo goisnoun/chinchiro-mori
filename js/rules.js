@@ -29,6 +29,9 @@ export function childWins(child, parent) {
   return child.rank !== parent.rank ? child.rank > parent.rank : child.point > parent.point;
 }
 
+// いちばん強い役。親はこれと同じか、より強ければ全員に勝てる
+export const strongest = yakus => yakus.reduce((a, b) => (childWins(b, a) ? b : a));
+
 // 1周ぶんのゲーム。players はキャラIDの配列（並び順＝番の順）
 export class Game {
   constructor(players) {

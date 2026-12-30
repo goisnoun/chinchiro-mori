@@ -1,11 +1,12 @@
 // 画面と進行。ルールは rules.js、カメラは reader.js、キャラと素材は characters.js
-import { Game } from './rules.js';
+import { Game, strongest } from './rules.js';
 import { Reader } from './reader.js';
 import { lapOf, places, stepsOf } from './board.js';
-import { ANIMALS, DANSHAKU, BOARD, characterEl, faceEl } from './characters.js';
+import { ANIMALS, DANSHAKU, BOARD, PLAYER_COLORS, characterEl, faceEl } from './characters.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const paint = (e, i) => { e.style.setProperty('--pc', PLAYER_COLORS[i]); return e; }; // i番目のプレイヤーの色をつける
 const animal = i => ANIMALS.find(a => a.id === game.players[i].id);
 const MANUAL_AFTER = 10000; // 読み取れないままこれだけたったら手入力ボタンを出す(ms)
 
@@ -37,6 +38,7 @@ function buildTable() {
   game.players.forEach((_, i) => {
     const e = characterEl(animal(i)), p = el('div', 'panel');
     e.id = 'chara' + i; e.append(el('span', 'lapmark')); $('charas').append(e);
+    paint(e, i); paint(p, i);
     p.id = 'panel' + i; $('panels').append(p);
   });
   placeCharas();
@@ -53,10 +55,11 @@ function placeCharas() {
   });
 }
 
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
 // コマを1マスずつ時計回りに進める。途中でゲームをやめたら false
 async function walk(i, steps) {
   const id = ++walkId, e = $('chara' + i), ms = Math.max(170, Math.min(300, 3000 / steps));
-  const wait = t => new Promise(r => setTimeout(r, t));
   $('stage').classList.add('walking');
   await wait(500);
   for (let n = 1; n <= steps && id === walkId; n++) {
@@ -93,7 +96,7 @@ function renderPanels() {
     }
   });
   const now = game.settled ? game.parent : game.current, role = now === game.parent ? '親' : '子';
-  $('turn').replaceChildren(el('span', '', game.settled ? `親は${animal(now).name}` : `${animal(now).name}の番（${role}）`), faceEl(animal(now)));
+  paint($('turn'), now).replaceChildren(el('span', '', game.settled ? `親は${animal(now).name}` : `${animal(now).name}の番（${role}）`), faceEl(animal(now)));
   $('lap').textContent = `${game.round + 1}/${game.players.length}回目`;
 }
 
@@ -115,11 +118,21 @@ function stopReading() {
   $('stage').classList.remove('live');
 }
 
+// 親が振る前に、何を出せば勝てるかを男爵が教える
+function hint() {
+  const best = strongest(game.players.filter((_, i) => i !== game.parent).map(p => p.yaku));
+  const all = game.players.length > 2 ? '全員に' : '';
+  if (best.id === 'hifumi') return `何を出しても${all}勝てるぞ！`;
+  if (best.id === 'menashi') return `ヒフミ以外なら${all}勝てるぞ！`;
+  return `${all}勝つには${best.name}${best.id === 'pinzoro' ? 'しかない' : '以上だ'}！`;
+}
+
 function ready(again = '') { // again：振り直しのときの理由
   stopReading();
   renderPanels(); bowlDice();
   const i = game.current;
-  say(again ? `${again}！${animal(i).name}、あと${game.rollsLeft}回振れるぞ。` : `${animal(i).name}${i === game.parent ? '（親）' : ''}の番。サイコロを振りたまえ。`);
+  if (i === game.parent) say(again ? `${again}！あと${game.rollsLeft}回。${hint()}` : `親の${animal(i).name}、${hint()}`);
+  else say(again ? `${again}！${animal(i).name}、あと${game.rollsLeft}回振れるぞ。` : `${animal(i).name}の番。サイコロを振りたまえ。`);
   actions(['ふる', read, true, true]);
 }
 
@@ -165,8 +178,12 @@ async function commit(dice) {
     pinzoro: `ピンゾロ！${name}、最強の役だ！`, arashi: `アラシ！${name}、これは強い！`, shigoro: `シゴロ！${name}、お見事！`,
     hifumi: `ヒフミ…${name}は即負けだ。`, menashi: `${name}は役なし。目なしで負けだ。`, me: `${name}は${y.name}だ。`,
   }[y.id]);
-  if (game.allRolled) actions(['勝負！', settle, true]);
-  else actions(['つぎの人へ', () => { game.nextPlayer(); ready(); }, true]);
+  if (game.allRolled) { // 親が振り終わったら、役を見せてから自動で勝負の結果へ
+    const id = walkId;
+    actions();
+    await wait(2000);
+    if (id === walkId) settle();
+  } else actions(['つぎの人へ', () => { game.nextPlayer(); ready(); }, true]);
 }
 
 function settle() {
@@ -184,8 +201,8 @@ function showResult() {
   const win = game.winners();
   $('result-title').textContent = win.length === game.players.length ? 'みんな引き分け！' : `${win.map(i => animal(i).name).join('と')}の勝ち！`;
   $('ranking').replaceChildren(...game.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.nuts - a.p.nuts).map(({ p, i }) => {
-    const li = el('li', win.includes(i) ? 'win' : '');
-    li.append(characterEl(animal(i)), nutsEl(p.nuts, '個'), el('small', '', `${walked[i]}マス`));
+    const li = paint(el('li', win.includes(i) ? 'win' : ''), i);
+    li.append(el('span', 'num', `${i + 1}P`), characterEl(animal(i)), nutsEl(p.nuts, '個'), el('small', '', `${walked[i]}マス`));
     return li;
   }));
   $('result').hidden = false;
@@ -228,10 +245,11 @@ function openPick(n) {
 function renderPick() {
   const full = picks.length === seats;
   $('pick-title').textContent = full ? `この${seats}ひきでいい？` : `${picks.length + 1}Pのキャラをえらんでね`;
+  paint($('pick-title'), full ? -1 : picks.length);
   $('pick-go').hidden = !full;
   [...$('pick-list').children].forEach((b, k) => {
     const at = picks.indexOf(ANIMALS[k].id);
-    b.disabled = at >= 0 || full; b.classList.toggle('picked', at >= 0);
+    b.disabled = at >= 0 || full; b.classList.toggle('picked', at >= 0); paint(b, at);
     b.querySelector('.tag').textContent = at >= 0 ? `${at + 1}P` : '';
   });
 }

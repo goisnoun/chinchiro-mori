@@ -1,5 +1,5 @@
 // 実行: tests/run.sh（Mac標準の jsc を使用。Node不要）
-import { judge, childWins, Game } from '../js/rules.js';
+import { judge, childWins, strongest, Game } from '../js/rules.js';
 import { TILES, START, stepsOf, tileOf, lapOf, places } from '../js/board.js';
 let n = 0;
 const eq = (got, want, what) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`); };
@@ -20,6 +20,9 @@ eq([count.pinzoro, count.arashi, count.shigoro, count.me, count.menashi, count.h
 const ladder = [[1, 1, 1], [2, 2, 2], [4, 5, 6], [1, 1, 6], [6, 6, 5], [2, 2, 1], [1, 3, 5], [1, 2, 3]].map(judge);
 ladder.forEach((c, i) => ladder.forEach((p, j) => eq(childWins(c, p), i < j, `${c.name} 対 ${p.name}`)));
 eq(childWins(judge([6, 6, 6]), judge([2, 2, 2])), false, 'アラシどうしは同点＝親');
+
+// 男爵のヒント：いちばん強い子に勝てれば全員に勝てる
+for (const p of ladder) for (const a of ladder) for (const b of ladder) eq(!childWins(strongest([a, b]), p), !childWins(a, p) && !childWins(b, p), `${p.name} が ${a.name}・${b.name} に全勝`);
 
 // 振り直し
 let g = new Game(['a', 'b', 'c']);

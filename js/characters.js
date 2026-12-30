@@ -11,6 +11,9 @@ export const ANIMALS = [
   { id: 'buta', name: 'ぶた', color: '#e58f8f', sprite: 'assets/chars/buta.webp', face: 'assets/chars/buta-face.webp', tall: 268 },
   { id: 'risu', name: 'リス', color: '#9a6a42', sprite: 'assets/chars/risu.webp', face: 'assets/chars/risu-face.webp', tall: 185 },
 ];
+// 1P〜4Pの色（水色・薄緑・ピンク・黄色）。盤面のマスの4色とそろえてある
+export const PLAYER_COLORS = ['#7cc0e6', '#a3d48c', '#f09db1', '#f4d257'];
+
 // 審判役。サイコロは振らない
 export const DANSHAKU = { id: 'danshaku', name: '男爵', color: '#a5202b', sprite: 'assets/chars/danshaku.webp', face: 'assets/chars/danshaku-face.webp', tall: 461 };
 

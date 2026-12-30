@@ -1,5 +1,5 @@
 :root {
-  --cream: #f7f0de; --cloth: #d8cbb8; --ink: #3a2618; --red: #c4202b; --gold: #f2b632; --stitch: #cdb98a;
+  --cream: #f7f0de; --cloth: #d8cbb8; --ink: #3a2618; --red: #c4202b; --stitch: #cdb98a;
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -35,13 +35,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- ステータス（フェルトのカード） ---------- */
 .panel {
-  position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 2px 6px; padding: 8px 9px 6px; border: 3px solid #fffaf0; border-radius: 16px; background: var(--cream);
+  position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 2px 6px; padding: 8px 9px 6px; border: 3px solid var(--pc); border-radius: 16px; background: color-mix(in srgb, var(--pc) 24%, #fffaf0);
   outline: 1.5px dashed var(--stitch); outline-offset: -7px; box-shadow: 0 3px 7px #2a331a77;
 }
-.panel.active { background: #fff0bd; box-shadow: 0 0 0 4px var(--gold), 0 4px 10px #2a331a88; }
-.panel.parent { border-color: var(--red); outline-color: var(--red); }
+/* 手番はオレンジの枠、親は赤い札と縫い目。地の色は1P〜4Pの色 */
+.panel.active { box-shadow: 0 0 0 4px #ff7a1a, 0 0 14px 5px #ff9a3caa; }
+.panel.parent { outline-color: var(--red); }
 .num {
-  position: absolute; left: -5px; top: -8px; z-index: 1; padding: 1px 7px; border-radius: 9px; background: #7a4f2e; color: #fff6e0; font-size: 13px; font-weight: bold; line-height: 1.4;
+  position: absolute; left: -5px; top: -8px; z-index: 1; padding: 1px 7px; border: 2px solid #fffaf0; border-radius: 9px; background: var(--pc); color: var(--ink); font-size: 13px; font-weight: bold; line-height: 1.3; box-shadow: 0 1px 3px #3a261866;
 }
 .face { display: block; border-radius: 50%; object-fit: cover; }
 .panel .face { width: 42px; height: 42px; box-shadow: 0 0 0 2px #e4d5ae; }
@@ -65,11 +66,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- 盤面（.table は画像 1225×945 と同じ比率。--u が画像の1pxぶん） ---------- */
 #stage {
   position: relative; min-width: 0; min-height: 0; container-type: size;
-  --top: 84px; /* 案内（看板と男爵のセリフ）の高さ */
+  --top: 96px;
 }
 #stage > *, .table > *, #charas > *, .opening > * { position: absolute; }
+#stage > * { /* 盤面の幅 --w、画像の1pxぶん --u、盤面の中心の高さ --cy。--top は看板と吹き出し2行ぶん */
+  --w: min(92cqw, (100cqh - var(--top) - 6px) / .88); --u: calc(var(--w) / 1225); --cy: calc(50% + var(--top) / 2 + var(--w) * .053);
+}
 .table {
-  --w: min(92cqw, (100cqh - var(--top) - 12px) / .87); --u: calc(var(--w) / 1225); left: 50%; top: calc(50% + var(--top) / 2 + var(--w) * .048); width: var(--w); aspect-ratio: 1225 / 945;
+  left: 50%; top: var(--cy); width: var(--w); aspect-ratio: 1225 / 945;
   transform: translate(-50%, -50%); transform-origin: 50% 37%; transition: transform .3s; background: center / 100% 100% no-repeat; filter: drop-shadow(0 5px 5px #3a261866);
 }
 .bowl-front { inset: 0; z-index: 2; background: center / 100% 100% no-repeat; clip-path: ellipse(31.3% 27.5% at 50.2% 37%); }
@@ -78,9 +82,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 #video, #overlay { inset: 0; width: 100%; height: 100%; opacity: 0; }
 #video { object-fit: cover; }
+/* スープの湯気 */
+.steam { left: 26%; top: -4%; width: 50%; height: 46%; z-index: 2; pointer-events: none; }
+.steam i {
+  position: absolute; bottom: 0; left: 8%; width: 24%; height: 78%; opacity: .3; animation: steam 5s ease-in-out infinite;
+  background: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 240' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' width='200%25'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3Cpath d='M50 225C10 180 85 150 50 105S70 45 48 18' fill='none' stroke='%23fff' stroke-width='17' stroke-linecap='round' filter='url(%23b)'/%3E%3C/svg%3E");
+}
+.steam i:nth-child(2) { left: 32%; animation-delay: -1.7s; animation-duration: 5.8s; }
+.steam i:nth-child(3) { left: 54%; animation-delay: -3.1s; animation-duration: 5.2s; }
+.steam i:nth-child(4) { left: 74%; animation-delay: -4.2s; animation-duration: 6.2s; }
+@keyframes steam {
+  0% { transform: translate(0, 22%) scale(.7, .6); opacity: 0; }
+  35% { transform: translate(7%, 4%) scale(1, .9); opacity: .75; }
+  70% { transform: translate(-7%, -16%) scale(1.15, 1); opacity: .4; }
+  100% { transform: translate(5%, -34%) scale(1.4, 1.1); opacity: 0; }
+}
 /* 読み取り中はお椀を大きくして、キャラは隠す */
 .live .table { transform: translate(-50%, -40%) scale(1.45); }
-.live #start-mark { visibility: hidden; }
+.live #start-mark, .live .steam { visibility: hidden; }
 .live #video, .live #overlay { opacity: 1; }
 .live .opening { background: #2b211a; }
 .live .chara { visibility: hidden; }
@@ -101,15 +120,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #charas .chara:not(.placeholder)::before { /* 足元の影 */
   content: ""; position: absolute; left: 12%; right: 8%; bottom: -2%; height: 9%; border-radius: 50%; background: #3a261866; filter: blur(3px); z-index: -1;
 }
-#charas .danshaku { --size: .85; left: 98%; top: 27%; }
+#charas .chara:not(.danshaku)::before { /* コマの台座：1P〜4Pの色 */
+  left: 50%; right: auto; width: calc(120 * var(--size, 1) * var(--u)); height: calc(46 * var(--size, 1) * var(--u)); bottom: calc(-16 * var(--size, 1) * var(--u)); transform: translateX(-50%);
+  background: var(--pc); border: max(1.5px, calc(6 * var(--u))) solid #fffaf0; box-shadow: 0 2px 3px #3a261888; filter: none;
+}
+#charas .danshaku { --size: .85; left: 98%; top: 22%; }
 #start-mark { left: 5%; top: 73%; z-index: 3; transform: rotate(38deg); padding: 1px 6px; border-radius: 6px; background: #7a4f2e; color: #fff6e0; font-size: max(9px, calc(26 * var(--u))); font-weight: bold; white-space: nowrap; }
 .lapmark { /* 2周目からの吹き出し */
-  position: absolute; left: 78%; bottom: 84%; z-index: 1; padding: 1px 7px; border: 2px solid var(--red); border-radius: 10px 10px 10px 2px; background: #fffdf6; color: var(--red); font-size: 12px; font-weight: bold; line-height: 1.3; white-space: nowrap;
+  position: absolute; left: 78%; bottom: 62%; z-index: 1; padding: 1px 7px; border: 2px solid var(--red); border-radius: 10px 10px 10px 2px; background: #fffdf6; color: var(--red); font-size: 12px; font-weight: bold; line-height: 1.3; white-space: nowrap;
 }
 #charas .chara { transition: left var(--step, .2s) linear, top var(--step, .2s) linear; }
 #charas .chara img { transition: height var(--step, .2s) linear; }
 #charas [data-step]::after { /* いま何マス目か */
-  content: attr(data-step); position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); min-width: 30px; padding: 2px 7px; border-radius: 99px;
+  content: attr(data-step); position: absolute; left: 88%; bottom: 34%; min-width: 30px; padding: 2px 7px; border-radius: 99px;
   background: #e2650f; border: 2px solid #fff; color: #fff; font-size: 17px; font-weight: bold; line-height: 1.25; text-align: center;
 }
 #stage:not(.walking) .chara.active { animation: hop .9s ease-in-out infinite; }
@@ -121,12 +144,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
   outline: 1.5px dashed #d3a876; outline-offset: -4px; box-shadow: 0 3px 5px #3a261866;
 }
 #turn { top: 0; left: 50%; transform: translateX(-50%); z-index: 5; padding: 5px 10px 5px 18px; font-size: 16px; }
-#turn .face { width: 26px; height: 26px; }
-#say {
-  top: 42px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 7px; width: max-content; max-width: 100%; padding: 4px 13px 4px 5px;
-  border-radius: 20px; background: #fffdf6; border: 2px solid #a5202b; font-size: 14px; font-weight: bold; line-height: 1.35; box-shadow: 0 2px 4px #3a261844;
+#turn .face { width: 26px; height: 26px; box-shadow: 0 0 0 3px var(--pc); }
+#pick-title { border: 3px solid var(--pc, transparent); }
+#say { /* 男爵の帽子の横から出る吹き出し。長いセリフは上へのびる */
+  right: calc(50% - var(--w) / 2 + 118 * var(--u)); top: calc(var(--cy) - var(--w) * .386 - 118 * var(--u)); transform: translateY(-100%); z-index: 7;
+  display: flex; align-items: center; gap: 7px; width: max-content; max-width: calc(50% + var(--w) / 2 - 118 * var(--u)); padding: 8px 14px;
+  border-radius: 18px; background: #fffdf6; border: 2px solid #a5202b; font-size: 14px; font-weight: bold; line-height: 1.35; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere;
+  box-shadow: 0 0 0 4px #fff3b899, 0 0 16px 7px #ffd35c88; animation: aura 2.4s ease-in-out infinite;
 }
-#say .face { width: 30px; height: 30px; flex: none; }
+#say::after { /* しっぽ */
+  content: ""; position: absolute; right: -8px; bottom: 11px; width: 13px; height: 13px; background: #fffdf6; border: solid #a5202b; border-width: 2px 2px 0 0; transform: rotate(45deg);
+}
+@keyframes aura { 50% { box-shadow: 0 0 0 7px #fff3b866, 0 0 26px 13px #ffd35c66; } }
+#say .face { display: none; width: 26px; height: 26px; margin: -3px 0; flex: none; }
+/* 読み取り中は男爵が隠れるので、顔を吹き出しの中に出す */
+.live #say .face { display: block; }
+.live #say::after { display: none; }
 #lap { left: 0; top: 5px; padding: 3px 8px; border-radius: 9px; background: #f7f0dedd; font-size: 12px; font-weight: bold; }
 #quit { right: 0; top: 0; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #f7f0dedd; font-size: 22px; line-height: 1; z-index: 6; }
 #actions { display: flex; justify-content: center; align-items: center; gap: 8px; z-index: 5; }
@@ -177,18 +210,20 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
 .choice:active { transform: translateY(2px); }
 .choice:disabled { color: #3a261899; background: #e4ddca; }
 .choice:disabled:not(.picked) img { opacity: .45; }
-.choice.picked { color: var(--ink); background: #fff0bd; box-shadow: 0 0 0 4px var(--gold), 0 4px 8px #2a331a77; }
+.choice.picked { color: var(--ink); background: color-mix(in srgb, var(--pc) 32%, #fffaf0); box-shadow: 0 0 0 4px var(--pc), 0 4px 8px #2a331a77; }
 .choice:focus-visible { outline: 3px solid var(--ink); }
-.tag { position: absolute; left: -4px; top: -8px; padding: 2px 12px; border-radius: 10px; background: #e2650f; color: #fff; font-size: 18px; }
+.tag { position: absolute; left: -4px; top: -8px; padding: 2px 12px; border: 2px solid #fffaf0; border-radius: 10px; background: var(--pc); color: var(--ink); font-size: 18px; box-shadow: 0 1px 3px #3a261866; }
 .tag:empty { display: none; }
 
 #ranking { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; --u: .27px; }
 #ranking li {
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 130px; padding: 14px; border-radius: 18px; background: var(--cream); font-size: 20px; font-weight: bold;
+  position: relative; border: 3px solid var(--pc);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 130px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--pc) 24%, #fffaf0); font-size: 20px; font-weight: bold;
   outline: 2px dashed var(--stitch); outline-offset: -7px; box-shadow: 0 4px 8px #2a331a77;
 }
 #ranking small { font-size: 13px; }
-#ranking .win { background: #fff0bd; box-shadow: 0 0 0 4px var(--gold), 0 4px 8px #2a331a77; }
+#ranking .win { box-shadow: 0 0 0 4px #ff7a1a, 0 0 14px 5px #ff9a3caa; }
+#ranking .num { font-size: 16px; }
 #manual .dice-row { width: 180px; }
 #manual-keys { display: flex; gap: 8px; max-width: 100%; }
 .key { width: 48px; padding: 0; border: 0; background: none; }
@@ -203,7 +238,7 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
 /* 背の低い横向き（スマホ）：下に置くとお椀が小さくなるので、ステータスは左右に分ける */
 @media (orientation: landscape) and (max-height: 500px) {
   #game { grid-template: 1fr 1fr / clamp(150px, 22vw, 200px) minmax(0, 1fr) clamp(150px, 22vw, 200px); gap: 0 6px; }
-  #stage { grid-area: 1 / 2 / 3 / 3; --top: 40px; padding: 0; margin-bottom: 40px; }
+  #stage { grid-area: 1 / 2 / 3 / 3; --top: 42px; padding: 0; margin-bottom: 40px; }
   #actions { grid-area: 1 / 2 / 3 / 3; align-self: end; height: 50px; }
   #panels { display: contents; }
   #game::before { grid-area: 1 / 1 / 3 / 2; margin: -6px -14px -4px -6px; -webkit-mask: linear-gradient(90deg, #000 85%, #0000); mask: linear-gradient(90deg, #000 85%, #0000); }
@@ -214,7 +249,8 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
   [data-players="2"] #panel0 { grid-area: 1 / 1 / 3 / 2; } [data-players="2"] #panel1 { grid-area: 1 / 3 / 3 / 4; }
   [data-players="3"] #panel2 { grid-area: 1 / 3 / 3 / 4; }
   #turn { display: none; }
-  #say { top: 0; max-width: calc(100% - 100px); font-size: 13px; }
+  #say { font-size: 13px; padding: 6px 12px; }
+  #lap { top: auto; bottom: -34px; }
   .forest { --hz: 50vh; --fh: 180px; }
   .card { gap: 10px; padding: 18px 24px; }
   #title { --hz: calc(100vh - 50px); --hz: calc(100dvh - 50px); --fh: 150px; display: grid; grid-template: 1fr auto / auto auto; place-content: center; place-items: center; gap: 6px 36px; }
