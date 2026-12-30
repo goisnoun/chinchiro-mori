@@ -92,7 +92,7 @@ function stopWalking() { walkId++; $('stage').classList.remove('walking'); }
 function renderPanels() {
   game.players.forEach((p, i) => {
     const e = $('panel' + i), isParent = i === game.parent, active = i === game.current && !game.settled;
-    e.classList.toggle('parent', isParent); e.classList.toggle('active', active);
+    e.classList.toggle('parent', isParent); e.classList.toggle('active', active); e.classList.toggle('gain', !!game.settled && game.settled.gains[i] > 0);
     $('chara' + i).classList.toggle('active', active);
     e.replaceChildren(el('span', 'num', `${i + 1}P`), faceEl(animal(i)), el('span', 'walked', `${walked[i]}マス`));
     if (isParent) e.append(el('span', 'oya', '親'));
@@ -142,6 +142,7 @@ const say = text => $('say').replaceChildren(faceEl(DANSHAKU), el('span', '', te
 function actions(...list) { // [文字, 処理, 主ボタンか, サイコロの絵を付けるか]
   $('actions').replaceChildren(...list.map(([text, fn, main, die]) => {
     const b = el('button', 'btn' + (main ? ' main' : ''), text);
+    if (text.startsWith('つぎの')) b.classList.add('next');
     if (die) b.prepend(dieImg(3));
     b.onclick = fn;
     return b;
@@ -292,76 +293,58 @@ for (let v = 1; v <= 6; v++) {
 $('manual-cancel').onclick = () => { $('manual').hidden = true; read(); };
 
 /* ---------- タイトル → 人数 → キャラえらび → ゲーム ---------- */
-const SCREENS = ['title', 'players', 'pick', 'slot', 'soon', 'result'];
+const SCREENS = ['title', 'players', 'pick', 'soon', 'result'];
 const show = id => SCREENS.forEach(s => { $(s).hidden = s !== id; }); // id が無ければゲーム画面
-let seats = 0, picks = []; // 人数と、1Pから順にえらんだキャラ
+let seats = 0, picks = [], first = -1; // 人数、1Pから順にえらんだキャラ、最初の親（-1はまだ）
 
-function start(ids, first) {
-  game = new Game(ids, first);
+function start() {
+  game = new Game(picks, first);
   show(); buildTable(); ready();
 }
 
-/* ---------- 親ぎめスロット：3つのリールが同じキャラでそろう。その人から時計回りに親が交代 ---------- */
-const TURNS = 24; // 止まるまでに流れる顔の数（めやす）
-function openSlot(ids) {
-  const n = ids.length, list = ids.map(id => ANIMALS.find(a => a.id === id)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const loops = Math.ceil(TURNS / n);
-  const reels = [0, 1, 2].map(() => {
-    const strip = el('div', 'strip');
-    for (let k = 0; k < (loops + 1) * n; k++) { const f = paint(el('span'), k % n); f.append(faceEl(list[k % n])); strip.append(f); }
-    return strip;
-  });
-  const at = k => `translateY(calc(var(--h) * ${-k}))`;
-  $('reels').replaceChildren(...reels.map(r => { const w = el('div', 'reel'); w.append(r); return w; }));
-  $('reels').classList.remove('done');
-  $('slot-title').textContent = 'さいしょの親はだれ？'; paint($('slot-title'), -1);
-  $('slot-note').textContent = 'ストップをおして決めたまえ。';
-  const spins = calm ? [] : reels.map((r, k) => r.animate([{ transform: at(0) }, { transform: at(n) }], { duration: n * (95 + k * 12), iterations: Infinity }));
-  const go = $('slot-go');
-  go.textContent = 'ストップ！'; go.disabled = false;
-  go.onclick = async () => {
-    go.disabled = true;
-    const first = Math.floor(Math.random() * n), end = loops * n + first;
-    await Promise.all(reels.map((r, k) => {
-      spins[k]?.cancel();
-      r.style.transform = at(end);
-      return calm ? null : r.animate([{ transform: at(0) }, { transform: at(end) }], { duration: 1300 + k * 650, easing: 'cubic-bezier(.2, .6, .25, 1)' }).finished;
-    }));
-    $('reels').classList.add('done');
-    $('slot-title').textContent = `親は ${first + 1}P ${list[first].name}！`; paint($('slot-title'), first);
-    $('slot-note').textContent = `親の順番：${ids.map((_, k) => `${(first + k) % n + 1}P`).join(' → ')}`;
-    go.textContent = 'はじめる'; go.disabled = false;
-    go.onclick = () => start(ids, first);
-  };
-  show('slot');
-}
 function toTitle() {
   stopReading(); stopWalking(); endCutin(); reader.close();
   show('title');
 }
 function openPick(n) {
-  seats = n; picks = [];
+  seats = n; picks = []; first = -1;
   renderPick(); show('pick');
 }
 function renderPick() {
-  const full = picks.length === seats;
-  $('pick-title').textContent = full ? `この${seats}ひきでいい？` : `${picks.length + 1}Pのキャラをえらんでね`;
-  paint($('pick-title'), full ? -1 : picks.length);
-  $('pick-go').hidden = !full;
+  const full = picks.length === seats, decided = first >= 0;
+  $('pick-title').textContent = decided ? `親は ${first + 1}P ${ANIMALS.find(a => a.id === picks[first]).name}！` : full ? '最初の親はだれかな？' : `${picks.length + 1}Pのキャラをえらんでね`;
+  paint($('pick-title'), decided ? first : full ? -1 : picks.length);
+  $('pick-go').hidden = !full; $('pick-go').textContent = decided ? 'はじめる' : '親を決める';
   [...$('pick-list').children].forEach((b, k) => {
     const at = picks.indexOf(ANIMALS[k].id);
     b.disabled = at >= 0 || full; b.classList.toggle('picked', at >= 0); paint(b, at);
+    b.classList.remove('lit'); b.classList.toggle('oyabun', decided && at === first);
     b.querySelector('.tag').textContent = at >= 0 ? `${at + 1}P` : '';
   });
 }
+// 親ぎめ：えらんだキャラの枠を、光る縁が高速でめぐり、だんだん遅くなって2秒で止まる
+const ROULETTE = 2000;
+async function decideParent() {
+  const cards = [...$('pick-list').children].filter(b => b.classList.contains('picked')), n = cards.length;
+  const goal = Math.floor(Math.random() * n), steps = n * Math.ceil(18 / n) + goal; // steps 回目に goal で止まる
+  const slow = Array.from({ length: steps }, (_, k) => 0.25 + (k / steps) ** 3), unit = ROULETTE / slow.reduce((a, b) => a + b);
+  $('pick-go').disabled = $('pick-back').disabled = true;
+  for (let k = 0; k <= steps; k++) {
+    cards.forEach((c, i) => c.classList.toggle('lit', i === k % n));
+    await wait(k < steps ? slow[k] * unit : 350);
+  }
+  $('pick-go').disabled = $('pick-back').disabled = false;
+  first = picks.findIndex(id => ANIMALS[[...$('pick-list').children].indexOf(cards[goal])].id === id);
+  renderPick();
+}
 for (const a of ANIMALS) {
   const b = el('button', 'choice');
-  b.append(el('span', 'tag'), characterEl(a), el('span', 'name', a.name));
+  b.append(el('span', 'tag'), el('span', 'oya', '親'), characterEl(a), el('span', 'name', a.name));
   b.onclick = () => { picks.push(a.id); renderPick(); };
   $('pick-list').append(b);
 }
-$('pick-back').onclick = () => { if (picks.length) { picks.pop(); renderPick(); } else show('players'); };
-$('pick-go').onclick = () => openSlot([...picks]);
+$('pick-back').onclick = () => { if (picks.length) { picks.pop(); first = -1; renderPick(); } else show('players'); };
+$('pick-go').onclick = () => (first < 0 ? decideParent() : start());
 $('cast').append(...[DANSHAKU, ...ANIMALS].map(characterEl));
 $('mode-normal').onclick = () => show('players');
 $('mode-sugoroku').onclick = () => show('soon');
