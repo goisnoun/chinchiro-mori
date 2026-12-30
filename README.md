@@ -27,6 +27,7 @@ tests/run.sh                                         # ルールのテスト（M
 ## 画像の差し替え
 
 - 立ち絵と顔：`assets/chars/` に置き、`js/characters.js` の `sprite`（透過・足元が下端）と `face`（正方形）を書きかえる。大きさは `tall`
+- トップの一番下のメロン課長：直下の `melon.png`（256×256・丸抜き）
 - 盤面：`assets/board/table.webp`（1225×945。何も乗っていないマットとお椀）。形を変えたら、`css/style.css` の `.opening`（カメラの撮影エリア）と `.bowl-front`（くまの手前に重ねるお椀）の位置も合わせる
 - マスの位置：`js/board.js` の `TILES`（盤面の画像の座標。時計回り）。男爵の位置は `css/style.css` の `#charas .danshaku`
 
