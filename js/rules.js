@@ -71,14 +71,15 @@ export class Game {
     if (this.turn < this.order.length - 1) this.turn++;
   }
 
-  // 全員分を一気に精算。{ wins: [勝った子の番号], parentSweep, gains: [増えた数] }
+  // 全員分を一気に精算。親に勝った子は1個、親は勝った相手の数だけ木の実をもらう。
+  // { wins: [勝った子の番号], parentSweep, gains: [増えた数] }
   settle() {
     if (this.settled) return this.settled;
     if (!this.allRolled) throw new Error('まだ全員振っていません');
     const parent = this.players[this.parent].yaku;
     const wins = this.order.slice(0, -1).filter(i => childWins(this.players[i].yaku, parent));
     const parentSweep = wins.length === 0;
-    const gains = this.players.map((_, i) => (wins.includes(i) || (parentSweep && i === this.parent) ? 1 : 0));
+    const gains = this.players.map((_, i) => (i === this.parent ? this.players.length - 1 - wins.length : wins.includes(i) ? 1 : 0));
     gains.forEach((g, i) => { this.players[i].nuts += g; });
     return (this.settled = { wins, parentSweep, gains });
   }

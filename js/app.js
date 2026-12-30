@@ -19,10 +19,10 @@ function dieImg(v) { // v が無ければ伏せたサイコロ
   return img;
 }
 
-function nutsEl(n) {
+function nutsEl(n, unit = '') {
   const e = el('span', 'nuts'), img = new Image();
   img.src = 'assets/board/acorn.webp'; img.alt = '木の実'; img.draggable = false;
-  e.append(img, `${n}個`);
+  e.append(img, `${n}${unit}`);
   return e;
 }
 
@@ -87,8 +87,8 @@ function renderPanels() {
     line.append(el('span', 'yaku', p.yaku ? p.yaku.name : wait), nutsEl(p.nuts));
     e.append(dice, line);
     if (game.settled) {
-      const won = game.settled.gains[i] > 0;
-      const text = won ? '木の実＋1' : isParent ? '' : '負け';
+      const gain = game.settled.gains[i], won = gain > 0;
+      const text = won ? `木の実＋${gain}` : isParent ? '' : '負け';
       if (text) e.append(el('span', 'stamp' + (won ? ' won' : ''), text));
     }
   });
@@ -170,9 +170,11 @@ async function commit(dice) {
 }
 
 function settle() {
-  const { wins, parentSweep } = game.settle();
+  const { wins, parentSweep, gains } = game.settle();
+  const parent = `親の${animal(game.parent).name}`, got = gains[game.parent], winners = wins.map(i => animal(i).name).join('と');
   renderPanels(); bowlDice();
-  say(parentSweep ? `親の${animal(game.parent).name}が全員に勝った！木の実＋1だ。` : `${wins.map(i => animal(i).name).join('と')}の勝ち！木の実＋1だ。`);
+  say(parentSweep ? `${parent}が${got > 1 ? '全員に' : ''}勝った！木の実＋${got}だ。`
+    : got ? `${winners}は＋1、${parent}は＋${got}だ。` : `${winners}の勝ち！木の実＋1だ。`);
   if (game.lapOver) actions(['結果を見る', showResult, true]);
   else actions(['つぎの親へ', () => { game.nextRound(); ready(); }, true]);
 }
@@ -183,7 +185,7 @@ function showResult() {
   $('result-title').textContent = win.length === game.players.length ? 'みんな引き分け！' : `${win.map(i => animal(i).name).join('と')}の勝ち！`;
   $('ranking').replaceChildren(...game.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.nuts - a.p.nuts).map(({ p, i }) => {
     const li = el('li', win.includes(i) ? 'win' : '');
-    li.append(characterEl(animal(i)), nutsEl(p.nuts), el('small', '', `${walked[i]}マス`));
+    li.append(characterEl(animal(i)), nutsEl(p.nuts, '個'), el('small', '', `${walked[i]}マス`));
     return li;
   }));
   $('result').hidden = false;

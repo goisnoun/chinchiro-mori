@@ -15,11 +15,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
   --hz: 44vh; --fh: 260px;
   background: url("../assets/board/forest.webp") 50% calc(var(--hz) + 40px - var(--fh)) / auto var(--fh) repeat-x, linear-gradient(#efe6d3, #e3e2c8) 0 0 / 100% var(--hz) no-repeat, url("../assets/board/ground.webp") 0 0 / 180px;
 }
+/* ゲーム画面の背景：マス目のところは薄い芝生だけ。森はステータスの後ろに茂らせる */
+#game { background: linear-gradient(#f3f3dccc, #e6edc6bb), url("../assets/board/ground.webp") 0 0 / 180px; }
+#game::before, #game::after {
+  --f: url("../assets/board/forest.webp");
+  content: ""; position: relative; z-index: 0; pointer-events: none;
+  background: var(--f) 20% 175px / auto 190px repeat-x, var(--f) 75% 85px / auto 180px repeat-x, var(--f) 45% 0 / auto 165px repeat-x, linear-gradient(transparent 130px, #7a924e 150px) 0 0 / 100% 100% no-repeat;
+}
+#game::before { grid-area: 2 / 1 / 4 / 2; margin: -52px -6px -4px; }
+#game::after { display: none; }
 /* ゲーム画面：上から 男爵の案内 → お椀とコマ → ステータス → ボタン */
 #game {
   height: 100vh; height: 100dvh; display: grid; grid-template: minmax(0, 1fr) auto 54px / minmax(0, 1fr); gap: 6px;
   padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
 }
+#stage { grid-area: 1 / 1; z-index: 1; } #panels { grid-area: 2 / 1; } #actions { grid-area: 3 / 1; position: relative; }
 #panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 8px; padding-bottom: 8px; position: relative; z-index: 2; }
 [data-players="3"] #panel2 { grid-column: 1 / 3; justify-self: center; width: calc(50% - 4px); }
 
@@ -56,7 +66,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #stage {
   position: relative; min-width: 0; min-height: 0; container-type: size;
   --top: 84px; /* 案内（看板と男爵のセリフ）の高さ */
-  background: url("../assets/board/leaf1.webp") 98% 97% / 40px no-repeat, url("../assets/board/acorn.webp") 2% 95% / 27px no-repeat;
 }
 #stage > *, .table > *, #charas > *, .opening > * { position: absolute; }
 .table {
@@ -197,6 +206,9 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
   #stage { grid-area: 1 / 2 / 3 / 3; --top: 40px; padding: 0; margin-bottom: 40px; }
   #actions { grid-area: 1 / 2 / 3 / 3; align-self: end; height: 50px; }
   #panels { display: contents; }
+  #game::before { grid-area: 1 / 1 / 3 / 2; margin: -6px -14px -4px -6px; -webkit-mask: linear-gradient(90deg, #000 85%, #0000); mask: linear-gradient(90deg, #000 85%, #0000); }
+  #game::after { display: block; grid-area: 1 / 3 / 3 / 4; margin: -6px -6px -4px -14px; -webkit-mask: linear-gradient(270deg, #000 85%, #0000); mask: linear-gradient(270deg, #000 85%, #0000); }
+  #game::before, #game::after { background-position: 20% 230px, 75% 125px, 45% 30px, 0 40px; }
   .panel { align-self: center; z-index: 2; }
   #panel0 { grid-area: 1 / 1; } #panel1 { grid-area: 2 / 1; } #panel2 { grid-area: 1 / 3; } #panel3 { grid-area: 2 / 3; }
   [data-players="2"] #panel0 { grid-area: 1 / 1 / 3 / 2; } [data-players="2"] #panel1 { grid-area: 1 / 3 / 3 / 4; }

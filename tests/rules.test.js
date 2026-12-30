@@ -29,18 +29,23 @@ throws(() => g.roll([1, 1, 1]), '確定後は振れない');
 throws(() => g.settle(), '全員振るまで精算できない');
 g.nextPlayer(); eq(g.roll([1, 2, 3]), true, 'ヒフミは即確定');
 g.nextPlayer(); g.roll(null); g.roll(null); eq([g.roll(null), g.players[0].yaku.id], [true, 'menashi'], '3回ションベン＝目なし');
-eq(g.settle(), { wins: [1], parentSweep: false, gains: [0, 1, 0] }, '精算');
-g.settle(); eq(g.players.map(p => p.nuts), [0, 1, 0], '二重に精算しない');
+eq(g.settle(), { wins: [1], parentSweep: false, gains: [1, 1, 0] }, '精算（親は1人に勝ち、1人に負け）');
+g.settle(); eq(g.players.map(p => p.nuts), [1, 1, 0], '二重に精算しない');
 
-// 親が全員に勝つ → 親+1、1周で終了、おかわりは木の実を引き継ぐ
+// 親が全員に勝つ → 相手の数だけ、1周で終了、おかわりは木の実を引き継ぐ
 const play = (gm, dice) => { for (let i = 0; i < gm.players.length; i++) { gm.roll(dice[gm.current]); gm.nextPlayer(); } return gm.settle(); };
 g.nextRound(); eq([g.parent, g.order, g.players.every(p => !p.yaku)], [1, [2, 0, 1], true], '親の交代');
-play(g, [[2, 2, 3], [2, 2, 3], [2, 2, 1]]); eq(g.players.map(p => p.nuts), [0, 2, 0], '同点こみで親の総取り');
+play(g, [[2, 2, 3], [2, 2, 3], [2, 2, 1]]); eq(g.players.map(p => p.nuts), [1, 3, 0], '同点こみで親の総取り');
 eq(g.lapOver, false, 'まだ途中'); g.nextRound();
-play(g, [[1, 1, 1], [4, 5, 6], [6, 6, 5]]); eq([g.players.map(p => p.nuts), g.lapOver, g.winners()], [[1, 3, 0], true, [1]], '1周終了');
+play(g, [[1, 1, 1], [4, 5, 6], [6, 6, 5]]); eq([g.players.map(p => p.nuts), g.lapOver, g.winners()], [[2, 4, 0], true, [1]], '1周終了');
 throws(() => g.nextRound(), '1周の後は進めない');
-g.startLap(); eq([g.parent, g.players.map(p => p.nuts), g.lapOver], [0, [1, 3, 0], false], 'おかわり');
+g.startLap(); eq([g.parent, g.players.map(p => p.nuts), g.lapOver], [0, [2, 4, 0], false], 'おかわり');
 for (const k of [2, 4]) { const h = new Game([...'abcd'].slice(0, k)); let r = 1; play(h, Array(k).fill([1, 1, 1])); while (!h.lapOver) { h.nextRound(); play(h, Array(k).fill([1, 1, 1])); r++; } eq([r, h.winners().length], [k, k], k + '人は' + k + '回・同数優勝'); }
+
+// 親の木の実は勝った相手の数。2人で1個、3人で2個、4人で3個
+for (const k of [2, 3, 4]) eq(play(new Game([...'abcd'].slice(0, k)), [[4, 5, 6], [1, 2, 3], [1, 1, 2], [2, 2, 5]]).gains, [k - 1, 0, 0, 0].slice(0, k), k + '人で親が全勝');
+eq(play(new Game([...'abcd']), [[1, 1, 3], [4, 5, 6], [2, 2, 1], [1, 1, 2]]).gains, [2, 1, 0, 0], '親が2人に勝ち、1人に負け');
+eq(play(new Game([...'abcd']), [[1, 2, 3], [4, 5, 6], [2, 2, 1], [1, 1, 2]]).gains, [0, 1, 1, 1], '親が全員に負け');
 
 // マス：役の数字だけ進む。強い役ほど遠くへ進む。並びは時計回り
 const st = (...d) => stepsOf(judge(d));
