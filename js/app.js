@@ -1,6 +1,7 @@
 // 画面と進行。ルールは rules.js、カメラは reader.js、キャラと素材は characters.js
 import { Game } from './rules.js';
 import { Reader } from './reader.js';
+import { nextTile, places, stepsOf } from './board.js';
 import { ANIMALS, DANSHAKU, BOARD, characterEl, faceEl } from './characters.js';
 
 const $ = id => document.getElementById(id);
@@ -10,6 +11,7 @@ const MANUAL_AFTER = 10000; // 読み取れないままこれだけたったら�
 
 const reader = new Reader($('video'), $('overlay'));
 let game = null, manualTimer = 0;
+let tiles = [], walkId = 0; // tiles：コマごとの今いるマス。walkId：途中でやめた移動を止めるための番号
 
 function dieImg(v) { // v が無ければ伏せたサイコロ
   const img = new Image();
@@ -27,21 +29,53 @@ function nutsEl(n) {
 /* ---------- 盤面 ---------- */
 for (const sel of ['.table', '.bowl-front']) document.querySelector(sel).style.backgroundImage = `url("${BOARD}")`;
 
-// 席：①左上 → ②左下 → ③右下 → ④右上（お椀の奥）。2人のときは左右に分かれる
-const SEATS = [['left', 'col-left'], ['front-left', 'col-left'], ['front-right', 'col-right'], ['back', 'col-right']];
+// 席 [最初のマス, カードの列]：①左上 → ②左下 → ③右下 → ④右上（お椀の奥）。2人のときは左右に分かれる
+const SEATS = [[17, 'col-left'], [13, 'col-left'], [8, 'col-right'], [2, 'col-right']];
 const seatsFor = n => (n === 2 ? [SEATS[0], SEATS[2]] : SEATS);
 
 function buildTable() {
   $('charas').replaceChildren();
   const judge = characterEl(DANSHAKU); judge.classList.add('danshaku'); $('charas').append(judge);
   $('col-left').replaceChildren(); $('col-right').replaceChildren();
+  tiles = seatsFor(game.players.length).slice(0, game.players.length).map(s => s[0]);
   game.players.forEach((_, i) => {
-    const [seat, col] = seatsFor(game.players.length)[i], c = animal(i), e = characterEl(c);
-    e.classList.add(seat); e.id = 'chara' + i; $('charas').append(e);
+    const [, col] = seatsFor(game.players.length)[i], c = animal(i), e = characterEl(c);
+    e.id = 'chara' + i; $('charas').append(e);
     const p = el('div', 'panel'); p.id = 'panel' + i;
-    if (seat === 'back') $(col).prepend(p); else $(col).append(p);
+    if (i === 3) $(col).prepend(p); else $(col).append(p);
+  });
+  placeCharas();
+}
+
+function placeCharas() {
+  places(tiles).forEach(({ x, y, size, behind }, i) => {
+    const e = $('chara' + i);
+    e.style.left = `${x / 12.25}%`; e.style.top = `${y / 9.45}%`;
+    e.style.setProperty('--size', size);
+    e.style.zIndex = behind ? 1 : 4 + Math.round(y);
   });
 }
+
+// コマを1マスずつ時計回りに進める。途中でゲームをやめたら false
+async function walk(i, steps) {
+  const id = ++walkId, e = $('chara' + i), ms = Math.max(170, Math.min(300, 3000 / steps));
+  const wait = t => new Promise(r => setTimeout(r, t));
+  $('stage').classList.add('walking');
+  await wait(500);
+  for (let n = 1; n <= steps && id === walkId; n++) {
+    tiles[i] = nextTile(tiles[i]);
+    e.style.setProperty('--step', `${ms}ms`);
+    placeCharas(); e.dataset.step = n;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) e.firstElementChild?.animate([{}, { transform: 'translateY(-16%)' }, {}], ms);
+    await wait(ms);
+  }
+  if (id === walkId) await wait(600);
+  if (id !== walkId) return false;
+  delete e.dataset.step;
+  $('stage').classList.remove('walking');
+  return true;
+}
+function stopWalking() { walkId++; $('stage').classList.remove('walking'); }
 
 function renderPanels() {
   game.players.forEach((p, i) => {
@@ -84,11 +118,11 @@ function stopReading() {
   $('stage').classList.remove('live');
 }
 
-function ready(prefix = '') {
+function ready(again = '') { // again：振り直しのときの理由
   stopReading();
   renderPanels(); bowlDice();
   const i = game.current;
-  say(`${prefix}${animal(i).name}${i === game.parent ? '（親）' : ''}の番。サイコロを振りたまえ。`);
+  say(again ? `${again}！${animal(i).name}、あと${game.rollsLeft}回振れるぞ。` : `${animal(i).name}${i === game.parent ? '（親）' : ''}の番。サイコロを振りたまえ。`);
   actions(['ふる', read, true, true]);
 }
 
@@ -119,9 +153,14 @@ function confirmShonben(auto) {
   actions(['ちがう', read], ['ションベン', () => commit(null), true]);
 }
 
-function commit(dice) {
-  const i = game.current;
-  if (!game.roll(dice)) return ready(`${dice ? '目なし' : 'ションベン'}！あと${game.rollsLeft}回。`);
+async function commit(dice) {
+  const i = game.current, steps = stepsOf(dice), decided = game.roll(dice);
+  if (steps) {
+    say(`${dice.join('＋')}＝${steps}。${animal(i).name}、${steps}マス進みたまえ！`);
+    actions();
+    if (!await walk(i, steps)) return;
+  }
+  if (!decided) return ready(dice ? '目なし' : 'ションベン');
   renderPanels(); bowlDice(dice);
   const y = game.players[i].yaku, name = animal(i).name;
   say({
@@ -176,7 +215,7 @@ function start(n) {
   buildTable(); ready();
 }
 function toTitle() {
-  stopReading(); reader.close();
+  stopReading(); stopWalking(); reader.close();
   $('result').hidden = true; $('title').hidden = false;
 }
 $('cast').append(...[DANSHAKU, ...ANIMALS].map(characterEl));

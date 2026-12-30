@@ -49,7 +49,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- 盤面（.table は画像 1225×945 と同じ比率。--u が画像の1pxぶん） ---------- */
 #stage {
   position: relative; min-width: 0; min-height: 0; container-type: size;
-  background: url("../assets/board/leaf1.webp") 97% 9% / 46px no-repeat, url("../assets/board/acorn.webp") 3% 88% / 30px no-repeat,
+  background: url("../assets/board/leaf1.webp") 3% 16% / 46px no-repeat, url("../assets/board/acorn.webp") 3% 88% / 30px no-repeat,
     url("../assets/board/leaf2.webp") 1% 66% / 40px no-repeat, url("../assets/board/leaf3.webp") 98% 90% / 46px no-repeat;
 }
 #stage > *, .table > *, #charas > *, .opening > * { position: absolute; }
@@ -74,23 +74,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #bowl-dice img:nth-child(2) { transform: translateY(16%) rotate(5deg); }
 #bowl-dice img:nth-child(3) { transform: rotate(12deg); }
 
-/* ---------- キャラ（left / top は足元の位置） ---------- */
+/* ---------- キャラ（left / top は足元の位置。動物の位置は js/board.js のマスから決まる） ---------- */
 #charas { display: contents; }
-.chara img { height: calc(var(--tall) * var(--u)); display: block; }
+.chara img { height: calc(var(--tall) * var(--size, 1) * var(--u)); display: block; }
 .chara.placeholder {
-  --size: calc(230 * var(--u)); width: var(--size); height: var(--size); display: grid; place-items: center; border-radius: 50%; background: var(--color); border: 2px solid #fff;
-  color: #fff; font-size: calc(var(--size) * .25); font-weight: bold; line-height: 1; white-space: nowrap;
+  --d: calc(230 * var(--size, 1) * var(--u)); width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%; background: var(--color); border: 2px solid #fff;
+  color: #fff; font-size: calc(var(--d) * .25); font-weight: bold; line-height: 1; white-space: nowrap;
 }
 #charas .chara { transform: translate(-50%, -100%); z-index: 4; }
 #charas .chara:not(.placeholder)::before { /* 足元の影 */
   content: ""; position: absolute; left: 12%; right: 8%; bottom: -2%; height: 9%; border-radius: 50%; background: #3a261866; filter: blur(3px); z-index: -1;
 }
-#charas .left { left: 6%; top: 34%; }
-#charas .front-left { left: 17%; top: 75%; }
-#charas .front-right { left: 79%; top: 79%; }
-#charas .back { left: 53%; top: 27%; z-index: 1; }
-#charas .danshaku { left: 97%; top: 54%; }
-#charas .active { animation: hop .9s ease-in-out infinite; }
+#charas .danshaku { --size: .85; left: 98%; top: 27%; }
+#charas .chara { transition: left var(--step, .2s) linear, top var(--step, .2s) linear; }
+#charas .chara img { transition: height var(--step, .2s) linear; }
+#charas [data-step]::after { /* いま何マス目か */
+  content: attr(data-step); position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); min-width: 30px; padding: 2px 7px; border-radius: 99px;
+  background: #e2650f; border: 2px solid #fff; color: #fff; font-size: 17px; font-weight: bold; line-height: 1.25; text-align: center;
+}
+.walking .table { z-index: 6; } /* 歩数が看板に隠れないように */
+.walking #say { bottom: 3px; z-index: 7; } /* 手前のマスを隠さない */
+#stage:not(.walking) .chara.active { animation: hop .9s ease-in-out infinite; }
 @keyframes hop { 50% { transform: translate(-50%, -109%); } }
 
 /* ---------- 看板・男爵のセリフ・ボタン ---------- */
@@ -148,7 +152,6 @@ h1 { font-size: 36px; line-height: 1.25; } h1 small { display: block; font-size:
   .panel .face { width: 46px; height: 46px; }
   .dice-row { grid-template-columns: repeat(3, minmax(0, 42px)); }
   .table { --w: min(90cqw, 97cqh); top: 58%; }
-  #charas .back { top: 32%; }
 }
 /* 縦向き：左右の余白が無いので、ステータスを上に2列で並べ、お椀をその下に */
 @media (orientation: portrait) {
