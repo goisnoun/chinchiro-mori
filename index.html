@@ -2,6 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RCKGMTTWVJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-RCKGMTTWVJ');
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ece2ce">
 <title>チンチロの森</title>
@@ -32,8 +40,8 @@
     <p id="turn" class="sign"></p>
     <div id="order" aria-label="いまの順位（右ほど強い）"></div>
     <p id="say" role="status" aria-live="polite"></p>
-    <div id="lap"></div>
-    <button id="quit" aria-label="ゲームをやめる">×</button>
+    <div id="lap" class="sign"></div>
+    <button id="quit" class="round" aria-label="ゲームをやめる">×</button>
   </section>
   <section id="panels" aria-label="プレイヤー"></section>
   <div id="actions"></div>
@@ -60,8 +68,14 @@
   <div class="card">
     <h2 class="sign">なんにんで遊ぶ？</h2>
     <div id="counts" class="row"></div>
+    <h2 class="sign">何ターンであそぶ？</h2>
+    <div id="turns" class="row"></div>
+    <p class="note">1ターンで、全員が1回ずつ親をやるよ。</p>
     <p class="note"><span>サイコロ3個とお椀を用意してね。</span><span>目はカメラで読み取ります。</span></p>
-    <button id="players-back" class="btn">もどる</button>
+    <div class="row">
+      <button id="players-back" class="btn">もどる</button>
+      <button id="players-go" class="btn main">キャラをえらぶ</button>
+    </div>
   </div>
 </div>
 
@@ -95,7 +109,7 @@
   <p id="result-note" class="note" hidden>木の実は同じ数。進んだマスの多い方が勝ち！</p>
   <ol id="ranking"></ol>
   <div class="row">
-    <button id="again" class="btn main">おかわりする？<small>もう1周</small></button>
+    <button id="again" class="btn main">おかわりする？<small>もう1ターン</small></button>
     <button id="restart" class="btn">さいしょから</button>
   </div>
   <a id="result-melon" class="melon"><img src="melon.png" alt="メロン課長" width="48" height="48"><span></span></a>
@@ -112,7 +126,7 @@
 
 <dialog id="help" aria-label="遊び方と役の一覧">
   <img src="assets/howto.webp" width="1080" height="1920" fetchpriority="low" alt="遊び方。1、どうぶつを選び、親を決める。2、サイコロをふって、カメラでよむ。3、役が出るまで振れるが3回まで。4、出た目の役で強いひとが勝ち。5、子が勝つと木の実1つ、親は、負かした子の数だけ木の実がもらえる。役の一覧。ピンゾロは1・1・1でいちばん強い役。アラシは同じ目が3つでとても強い。シゴロは4・5・6で強い役。目ありは同じ目が2つと残りの目で、残りの目が大きいほど強い。ヒフミは1・2・3でいちばん弱い（即負け）。目なしは目がそろってない。もう一度振れる（3回まで）。">
-  <button aria-label="とじる">×</button>
+  <button class="round" aria-label="とじる">×</button>
 </dialog>
 
 <script src="js/vendor/vision.js"></script>

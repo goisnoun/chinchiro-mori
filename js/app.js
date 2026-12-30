@@ -111,7 +111,7 @@ function renderPanels() {
   const now = game.settled ? game.parent : game.current, role = now === game.parent ? '親' : '子';
   paint($('turn'), now).replaceChildren(el('span', '', game.settled ? `親は${animal(now).name}` : `${animal(now).name}の番（${role}）`), faceEl(animal(now)));
   renderOrder();
-  $('lap').textContent = `${game.round + 1}/${game.players.length}回目`;
+  $('lap').textContent = `${game.round + 1}/${game.rounds}回${game.rounds < 10 ? '目' : ''}`; // 2けたは「目」を省いて幅をおさえる
 }
 
 function yakuEl(y) { // 目ありは数字を大きく
@@ -143,7 +143,7 @@ function actions(...list) { // [文字, 処理, 主ボタンか, 前に付ける
   $('actions').replaceChildren(...list.map(([text, fn, main, emoji]) => {
     const b = el('button', 'btn' + (main ? ' main' : ''), text);
     if (text.startsWith('つぎの')) b.classList.add('next');
-    if (text === '？') { b.classList.add('help'); b.ariaLabel = '遊び方と役の一覧'; }
+    if (text === '？') { b.className = 'round'; b.ariaLabel = '遊び方と役の一覧'; }
     if (emoji) { const e = el('span', 'emoji', emoji); e.ariaHidden = 'true'; b.prepend(e); }
     b.onclick = fn;
     return b;
@@ -310,10 +310,10 @@ $('manual-cancel').onclick = () => { $('manual').hidden = true; read(); };
 /* ---------- タイトル → 人数 → キャラえらび → ゲーム ---------- */
 const SCREENS = ['title', 'players', 'pick', 'soon', 'result'];
 const show = id => SCREENS.forEach(s => { $(s).hidden = s !== id; }); // id が無ければゲーム画面
-let seats = 0, picks = [], first = -1; // 人数、1Pから順にえらんだキャラ、最初の親（-1はまだ）
+let seats = 2, turns = 1, picks = [], first = -1; // 人数、ターン数、1Pから順にえらんだキャラ、最初の親（-1はまだ）
 
 function start() {
-  game = new Game(picks, first);
+  game = new Game(picks, first, turns);
   show(); buildTable(); ready();
 }
 
@@ -321,8 +321,8 @@ function toTitle() {
   stopReading(); stopWalking(); endCutin(); reader.close();
   show('title');
 }
-function openPick(n) {
-  seats = n; picks = []; first = -1;
+function openPick() {
+  picks = []; first = -1;
   renderPick(); show('pick');
 }
 function renderPick() {
@@ -364,10 +364,18 @@ $('cast').append(...[DANSHAKU, ...ANIMALS].map(characterEl));
 $('mode-normal').onclick = () => show('players');
 $('mode-sugoroku').onclick = () => show('soon');
 $('players-back').onclick = $('soon-back').onclick = () => show('title');
-for (const n of [2, 3, 4]) { const b = el('button', 'btn main', `${n}人`); b.onclick = () => openPick(n); $('counts').append(b); }
+// 人数とターン数：えらんだものをオレンジにする
+function choices(id, list, unit, now, set) {
+  const mark = n => [...$(id).children].forEach((b, k) => { const on = list[k] === n; b.classList.toggle('main', on); b.ariaPressed = String(on); });
+  $(id).append(...list.map(n => { const b = el('button', 'btn', `${n}${unit}`); b.onclick = () => { set(n); mark(n); }; return b; }));
+  mark(now);
+}
+choices('counts', [2, 3, 4], '人', seats, n => { seats = n; });
+choices('turns', [1, 2, 3], 'ターン', turns, n => { turns = n; });
+$('players-go').onclick = openPick;
 $('again').onclick = () => { show(); game.startLap(); ready(); };
 $('restart').onclick = toTitle;
-$('quit').onclick = () => { if (confirm('ゲームをやめて最初に戻りますか？')) toTitle(); };
+$('quit').onclick = toTitle;
 
 /* ---------- すごろくモード（開発中）：シェア ---------- */
 const SHARE = { title: 'チンチロの森', text: 'サイコロ3個とお椀で遊ぶ「チンチロの森」。すごろくモードも開発中！アイデアのシェア歓迎！', url: 'https://goisnoun.github.io/chinchiro-mori/' };

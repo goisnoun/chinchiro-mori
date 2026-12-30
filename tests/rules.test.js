@@ -66,6 +66,13 @@ for (const k of [2, 3, 4]) for (let f = 0; f < k; f++) {
   eq([h.winners([9, 5, 30]), h.winners([7, 7, 30])], [[0], [0, 1]], '逆・完全な同点');
 }
 
+// ターン数：全員が laps 回ずつ親をやったら終わり。おかわりは1ターン
+for (const k of [2, 3, 4]) for (const laps of [1, 2, 3]) {
+  const h = new Game([...'abcd'].slice(0, k), 1, laps), seen = Array(k).fill(0), run = () => { let r = 0; for (;;) { seen[h.parent]++; r++; play(h, Array(k).fill([1, 1, 1])); if (h.lapOver) return r; h.nextRound(); } };
+  eq([h.rounds, run(), seen], [k * laps, k * laps, Array(k).fill(laps)], `${k}人で${laps}ターン`);
+  h.startLap(); eq([h.parent, run(), seen], [1, k, Array(k).fill(laps + 1)], 'おかわりは1ターン');
+}
+
 // 光らせる目
 eq([[5, 2, 5], [1, 1, 1], [4, 5, 6], [1, 2, 3], [1, 3, 5]].map(d => hits(judge(d)).map(Number).join('')), ['010', '111', '111', '111', '000'], '決め手の目');
 

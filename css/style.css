@@ -175,19 +175,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #say { /* 男爵の帽子の横から出る吹き出し。長いセリフは上へのびる */
   right: calc(50% - var(--w) / 2 + 118 * var(--u)); top: calc(var(--cy) - var(--w) * .386 - 118 * var(--u)); transform: translateY(-100%) scale(.95); transform-origin: 100% 100%; z-index: 7;
   display: flex; align-items: center; gap: 7px; width: max-content; max-width: calc(50% + var(--w) / 2 - 118 * var(--u) - 14px); padding: 8px 14px;
-  border-radius: 18px; background: #fffdf6; border: 2px solid #a5202b; font-size: 14px; font-weight: bold; line-height: 1.35; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere;
+  --r: 14px; border-radius: var(--r); background: #fffdf6; border: 2px solid #a5202b; font-size: 14px; font-weight: bold; line-height: 1.35; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere;
   box-shadow: 0 0 0 4px #fff3b899, 0 0 16px 7px #ffd35c88; animation: aura 1.3s ease-in-out infinite;
 }
-#say::after { /* しっぽ */
-  content: ""; position: absolute; right: -8px; bottom: 11px; width: 13px; height: 13px; background: #fffdf6; border: solid #a5202b; border-width: 2px 2px 0 0; transform: rotate(45deg);
+#say::after { /* しっぽ。枠線の上に重ねて、ふちの線を1本につなげる。角丸 --r より上のまっすぐな所に付ける */
+  content: ""; position: absolute; right: -14px; bottom: calc(var(--r) - 4px); width: 15px; height: 15px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 0 15 15'%3E%3Cpath d='M-1 2H1L12 7.5 1 13H-1z' fill='%23fffdf6'/%3E%3Cpath d='M1 2 12 7.5 1 13' fill='none' stroke='%23a5202b' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100%;
 }
 @keyframes aura { 50% { transform: translateY(-100%) scale(1.05); box-shadow: 0 0 0 7px #fff3b899, 0 0 26px 13px #ffd35c88; } }
 #say .face { display: none; width: 26px; height: 26px; margin: -3px 0; flex: none; }
 /* 読み取り中は男爵が隠れるので、顔を吹き出しの中に出す */
 .live #say .face { display: block; }
 .live #say::after { display: none; }
-#lap { left: 0; top: 5px; padding: 3px 8px; border-radius: 9px; background: #f7f0dedd; font-size: 12px; font-weight: bold; }
-#quit { right: 0; top: 0; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #f7f0dedd; font-size: 22px; line-height: 1; z-index: 6; }
+#lap { left: 0; top: 0; height: 36px; padding: 0 9px; font-size: 16px; }
+@media (max-width: 374px) { #turn, #lap { font-size: 13px; } #turn { padding: 5px 7px 5px 13px; } #lap { padding: 0 9px; } }
+/* 丸いボタン（？と×） */
+.round { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--cream); font-size: 20px; font-weight: bold; line-height: 1; outline: 2px dashed var(--stitch); outline-offset: -5px; box-shadow: 0 3px 5px #3a261866; }
+.round:active { transform: translateY(2px); }
+.round:focus-visible { outline: 3px solid var(--ink); }
+#quit { right: 0; top: 0; z-index: 6; }
 #actions { display: flex; justify-content: center; align-items: center; gap: 8px; z-index: 5; }
 .btn { pointer-events: auto; }
 .btn {
@@ -199,14 +205,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #actions .btn.next { width: min(80%, 340px); min-height: 50px; font-size: 22px; animation: next .75s ease-in-out infinite alternate; }
 @keyframes next { from { transform: scale(.96); } to { transform: scale(1.06); box-shadow: 0 0 0 4px #fff3b8, 0 0 18px 8px #ffb81c; } }
 .btn .emoji { font-size: 24px; line-height: 1; }
-#actions .btn.help { flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
+@media (max-width: 400px) { #actions:has(:nth-child(3)) .btn { min-width: 0; padding: 6px 11px; font-size: 14px; } } /* 3つ並ぶとき */
+#actions .round { position: absolute; right: 2px; width: 48px; height: 48px; font-size: 22px; pointer-events: auto; }
 /* 遊び方と役の一覧（画像1枚）。縦画面は全体が入る大きさ、横画面は幅を優先して縦にスクロール */
 #help { width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; overflow: auto; background: #e9e1d3; cursor: pointer; }
 #help[open] { display: grid; align-content: safe center; }
 #help::backdrop { background: #e9e1d3; }
 #help img { display: block; width: min(100%, 620px); height: auto; margin: 0 auto; }
 @media (orientation: portrait) { #help img { width: min(100%, 100vh * 9 / 16); width: min(100%, 100dvh * 9 / 16); } }
-#help button { position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #3a2618dd; color: #fff6e0; font-size: 26px; line-height: 1; }
+#help .round { position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; font-size: 24px; }
 .btn small { font-size: 12px; margin-left: 8px; }
 .btn:active { transform: translateY(2px); }
 .btn:focus-visible, .key:focus-visible { outline: 3px solid var(--ink); }
@@ -227,7 +234,9 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
 .note { font-size: 14px; font-weight: bold; line-height: 1.6; }
 .note span { display: inline-block; }
 #result-note { padding: 6px 16px; border-radius: 99px; background: #fffaf0ee; }
-#counts .btn { min-width: 84px; font-size: 20px; }
+#counts, #turns { flex-wrap: nowrap; }
+#counts .btn, #turns .btn { flex: 1; min-width: 78px; padding: 6px 8px; font-size: 18px; }
+#turns .btn { font-size: 15px; }
 
 #title { --hz: calc(100vh - 136px); --hz: calc(100dvh - 136px); --fh: 190px; justify-content: space-between; gap: 6px; }
 #title h1 { flex: none; line-height: 0; }
@@ -343,10 +352,11 @@ a.btn { display: inline-grid; place-items: center; color: inherit; text-decorati
   #turn { display: none; }
   #order { top: 0; left: calc(50% - 17px); max-width: calc(100% - 36px); }
   #actions .btn.next { width: min(58%, 280px); }
-  #say { font-size: 13px; padding: 6px 12px; }
-  #lap { top: auto; bottom: -34px; }
+  #say { --r: 11px; font-size: 13px; padding: 6px 12px; }
+  #lap { top: auto; bottom: -38px; left: calc(-6px - clamp(150px, 22vw, 200px)); }
   .forest { --hz: 50vh; --fh: 180px; }
   .card { gap: 10px; padding: 18px 24px; }
+  #players .card { gap: 7px; padding: 12px 24px; } #players .note { font-size: 12px; } #players .btn { min-height: 42px; }
   #result:not([hidden]) { display: grid; grid-template: 1fr auto auto 1fr / auto auto; place-content: stretch center; align-items: center; justify-items: center; gap: 12px 26px; }
   #ranking { --w: min(11.2vw, 23vh, 110px); grid-area: 1 / 1 / 5 / 2; } #result-title { align-self: end; margin: 0; } #result-note { grid-row: 2; } #result .row { grid-row: 3; } #result .melon { grid-row: 4; align-self: end; margin: 0; }
   #result-title, #result-note, #result .row, #result .melon { grid-column: 2; } #result .note { font-size: 12px; }

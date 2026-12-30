@@ -35,15 +35,16 @@ export const strongest = yakus => yakus.reduce((a, b) => (childWins(b, a) ? b : 
 // 役の決め手になったサイコロ（光らせる目）。目ありはペアでない1個、目なしは無し、ほかの役は3個とも
 export const hits = yaku => (yaku.dice || []).map(v => yaku.id !== 'menashi' && (yaku.id !== 'me' || v === yaku.point));
 
-// 1周ぶんのゲーム。players はキャラIDの配列（並び順＝番の順＝盤面の時計回り）。first は最初の親
+// ゲーム。laps はターン数（1ターン＝全員が1回ずつ親）。players はキャラIDの配列（並び順＝番の順＝盤面の時計回り）。first は最初の親
 export class Game {
-  constructor(players, first = 0) {
+  constructor(players, first = 0, laps = 1) {
     this.first = first;
     this.players = players.map(id => ({ id, nuts: 0 }));
-    this.startLap();
+    this.startLap(laps);
   }
 
-  startLap() {             // おかわり：木の実はそのまま、親をもう1周
+  startLap(laps = 1) {     // おかわり：木の実はそのまま、もう1ターン
+    this.rounds = this.players.length * laps; // 親が振る回数の合計
     this.round = 0;
     this.startRound();
   }
@@ -60,7 +61,7 @@ export class Game {
   get current() { return this.order[this.turn]; }
   get rollsLeft() { return MAX_ROLLS - this.players[this.current].rolls; }
   get allRolled() { return this.players.every(p => p.yaku); }
-  get lapOver() { return !!this.settled && this.round === this.players.length - 1; }
+  get lapOver() { return !!this.settled && this.round === this.rounds - 1; }
 
   // 1回振る。dice は目3つ、ションベンなら null。役が確定したら true
   roll(dice) {
